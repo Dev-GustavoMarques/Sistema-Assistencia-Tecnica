@@ -11,15 +11,19 @@ e guarda tudo no próprio computador de quem usa.
 - **Ordens de serviço:** cada OS tem um cliente e um ou mais equipamentos. Cada equipamento tem seu próprio
   status, técnico, valor, desconto, pagamento, garantia, insumos e produtos usados.
 - **Estoque de insumos:** peças e materiais usados nos consertos, com categoria, subcategoria, quantidade mínima,
-  aviso de "abaixo do mínimo", movimentação manual e histórico completo.
+  aviso de "abaixo do mínimo", movimentação manual e histórico completo. A lista de insumos da OS mostra só insumos:
+  itens que ficaram na categoria "Produtos" (herança do sistema antigo) não aparecem ali e podem ser levados para
+  "Produtos para revenda" pelo botão **Mover itens de categoria "Produtos"** da aba Estoque.
 - **Produtos para revenda:** itens com preço de venda, vendidos junto do serviço (dentro da OS) ou em **vendas avulsas**.
 - **Baixa automática no estoque:** ao salvar uma OS, os insumos e produtos usados saem do estoque. Se a OS for editada
   ou excluída, a diferença volta (estorno), sempre registrada no histórico.
-- **Clientes e cadastros:** clientes com telefone, equipamentos, marcas, modelos e técnicos.
+- **Clientes e cadastros:** clientes com telefone, equipamentos, marcas, modelos e técnicos, além do nome e do
+  **CNPJ da loja**, que saem no cabeçalho dos comprovantes (ficam salvos no navegador, não no código).
 - **Relatórios:** OS que entraram e equipamentos que saíram por dia, semana, mês ou período, com valores por forma de
   pagamento e garantia. Histórico de movimentação do estoque por período.
-- **PDFs (impressão do navegador):** ficha de entrada, comprovante de saída (da OS toda ou de um equipamento),
-  relatório de OS e relatório de estoque.
+- **PDFs (impressão do navegador):** comprovante de entrada em duas vias na mesma folha (cliente e interna, com as
+  condições de serviço), comprovante de saída com termos de garantia, valores e data/hora de saída (da OS toda ou de um
+  equipamento), relatório de OS e relatório de estoque.
 - **Avisos de OS paradas:** lista as OS paradas há 30 dias ou mais e monta a mensagem para o cliente. Você copia e
   cola no WhatsApp; o sistema **não envia nada sozinho**.
 - **Anotações** livres e **ferramentas** (links úteis, como teste de controle).

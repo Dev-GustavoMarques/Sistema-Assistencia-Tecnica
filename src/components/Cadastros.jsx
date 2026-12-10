@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useApp } from "../AppContext.jsx";
 import { Select } from "./Campos.jsx";
-import { norm, same, uid } from "../lib/utils.js";
+import { fmtCnpj, norm, same, uid } from "../lib/utils.js";
 
 // Aba "Cadastros": equipamentos, marcas, modelos, técnicos e nome da loja.
 export default function Cadastros() {
@@ -16,6 +16,7 @@ export default function Cadastros() {
   const [mMarca, setMMarca] = useState("");
   const [mNome, setMNome] = useState("");
   const [loja, setLoja] = useState(db.config.nomeLoja);
+  const [cnpj, setCnpj] = useState(db.config.cnpj);
 
   // adiciona um item simples (equipamento, marca ou técnico) sem repetir nomes
   function addSimples(chave, texto, limpar, rotulo) {
@@ -128,6 +129,22 @@ export default function Cadastros() {
               d.config.nomeLoja = v;
             });
             msg("Nome da loja salvo.");
+          }}
+        />
+        <label htmlFor="cnpjLoja">CNPJ da loja (aparece no PDF da OS)</label>
+        <input
+          id="cnpjLoja"
+          inputMode="numeric"
+          placeholder="00.000.000/0000-00"
+          maxLength={18}
+          value={cnpj}
+          onChange={(e) => setCnpj(fmtCnpj(e.target.value))}
+          onBlur={() => {
+            if (cnpj === db.config.cnpj) return;
+            update((d) => {
+              d.config.cnpj = cnpj;
+            });
+            msg("CNPJ salvo.");
           }}
         />
       </div>

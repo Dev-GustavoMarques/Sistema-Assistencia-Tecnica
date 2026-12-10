@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { vazio } from "./model.js";
 import { novoEquip } from "./formOS.js";
 import {
-  aplicarSalvarOS, calcRel, cancelarVenda, excluirOS, finalizarOS, gruposDaLista, migrarEstoqueParaProdutos, osParaAviso,
+  ehProdutoNoEstoque, aplicarSalvarOS, calcRel, cancelarVenda, excluirOS, finalizarOS, gruposDaLista, migrarEstoqueParaProdutos, osParaAviso,
   planoInsumos, reabrirOS, registrarVenda, textoAviso, validarFinalizacao, valorFinal, acharOrdem, dataSaida, intervaloPor,
 } from "./regras.js";
 
@@ -226,5 +226,14 @@ describe("lista de OS", () => {
     expect(gruposDaLista(d, { ...f, status: "Consertado" })).toHaveLength(1);
     expect(gruposDaLista(d, { ...f, equip: "controle" })).toHaveLength(1);
     expect(gruposDaLista(d, { ...f, finalizadas: true })).toHaveLength(0);
+  });
+});
+
+describe("insumos x produtos no estoque", () => {
+  it("reconhece item de categoria Produtos (sem diferenciar maiúsculas e acentos)", () => {
+    expect(ehProdutoNoEstoque({ categoria: "Produtos" })).toBe(true);
+    expect(ehProdutoNoEstoque({ categoria: " produtos " })).toBe(true);
+    expect(ehProdutoNoEstoque({ categoria: "Peças" })).toBe(false);
+    expect(ehProdutoNoEstoque({ categoria: "" })).toBe(false);
   });
 });

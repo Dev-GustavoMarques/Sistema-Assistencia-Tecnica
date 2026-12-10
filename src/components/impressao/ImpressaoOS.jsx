@@ -1,82 +1,202 @@
-import { acharCliente, descEq, nomeIns, valorFinal } from "../../lib/regras.js";
-import { fmtData, iso, moeda, same } from "../../lib/utils.js";
+import { CONDICOES_ENTRADA, RETIRADOS } from "../../constants.js";
+import { acharCliente, dataSaida, totalProdutos, valorFinal } from "../../lib/regras.js";
+import { fmtDia, fmtHora, moeda, numOS, same } from "../../lib/utils.js";
 
-// Folha impressa da OS. tipo: "entrada" (recibo de recebimento) ou "saida" (recibo de retirada).
+// Comprovantes impressos da OS.
+//   tipo "entrada": comprovante de entrada, em duas vias na mesma folha (cliente e interna)
+//   tipo "saida":   comprovante de saída com os termos de garantia e os valores
 // idx: número do equipamento (para imprimir só um) ou undefined (todos).
-export default function ImpressaoOS({ db, o, tipo, idx }) {
-  const c = acharCliente(db, o.clienteId),
-    ent = tipo === "entrada",
-    multi = o.equipamentos.length > 1;
-  const lista = idx == null ? o.equipamentos : [o.equipamentos[idx]];
-  const nomeTec = (e) => db.catalogo.tecnicos.find((x) => same(x.id, e.tecnicoId))?.nome;
-  const tecs = [...new Set(lista.map(nomeTec).filter(Boolean))];
-  const total = lista.reduce((a, e) => a + (valorFinal(e) || 0), 0);
-  const plural = lista.length > 1;
+// Só aparecem os campos que o sistema tem (endereço, CPF etc. não existem aqui).
 
-  const Cab = ({ e }) => (
-    <>
-      <h2>Equipamento{multi ? " " + (o.equipamentos.indexOf(e) + 1) : ""}: {descEq(e)}</h2>
-      <p>
-        {e.serie ? <>Nº de série: {e.serie}<br /></> : null}
-        {e.cor ? <>Cor: {e.cor}<br /></> : null}
-        {e.modeloPlaca ? <>Modelo da placa: {e.modeloPlaca}<br /></> : null}
-        {e.enderecoBluetooth ? <>Endereço Bluetooth: {e.enderecoBluetooth}<br /></> : null}
-        Técnico: {nomeTec(e) || "—"}
-        {ent ? null : <><br />Situação: {e.status}</>}
-      </p>
-    </>
-  );
+const unicos = (lista) => [...new Set(lista.filter(Boolean))];
 
-  const Assinaturas = () => (
-    <table style={{ marginTop: 46 }}>
-      <tbody>
-        <tr>
-          <td style={{ border: 0, width: "50%", textAlign: "center" }}><div style={{ borderTop: "1px solid #000", paddingTop: 4 }}>Cliente</div></td>
-          <td style={{ border: 0, textAlign: "center" }}><div style={{ borderTop: "1px solid #000", paddingTop: 4 }}>Técnico{tecs.length === 1 ? ": " + tecs[0] : ""}</div></td>
-        </tr>
-      </tbody>
-    </table>
+// Nome da loja (e CNPJ, se cadastrado) no topo
+function Cabecalho({ loja, cnpj }) {
+  return (
+    <div className="cp-cab">
+      <span className="cp-loja">{loja}</span>
+      {cnpj ? <span>CNPJ {cnpj}</span> : null}
+    </div>
   );
+}
+
+// Título do comprovante, com hora e data de abertura da OS
+function Titulo({ texto, aberta }) {
+  return (
+    <div className="cp-tit">
+      <strong>{texto}</strong>
+      <span>Hora: {fmtHora(aberta)} &nbsp; Data: {fmtDia(aberta)}</span>
+    </div>
+  );
+}
+
+function Cliente({ c }) {
+  return (
+    <div className="cp-lin">
+      <span>Cliente: <strong>{c?.nome || "—"}</strong></span>
+      <span>Contato: {c?.telefone || "—"}</span>
+    </div>
+  );
+}
+
+// Equipamento, modelo, marca, acessórios e série (mais cor, placa e Bluetooth quando existirem)
+function DadosEquip({ e, acessorios }) {
+  const extras = [e.cor && `Cor: ${e.cor}`, e.modeloPlaca && `Placa: ${e.modeloPlaca}`, e.enderecoBluetooth && `Bluetooth: ${e.enderecoBluetooth}`].filter(Boolean);
+  return (
+    <div className="cp-sec">
+      <div className="cp-lin">
+        <span>Equipamento: <strong>{e.equipamento || "—"}</strong></span>
+        <span>Modelo: {e.modelo || "—"}</span>
+        <span>Marca: {e.marca || "—"}</span>
+      </div>
+      <div className="cp-lin">
+        <span>Acessórios: {acessorios || "Nenhum"}</span>
+        <span>Série: {[e.serie || "—", ...extras].join(" · ")}</span>
+      </div>
+    </div>
+  );
+}
+
+function Texto({ titulo, texto }) {
+  return (
+    <div className="cp-sec">
+      <div className="cp-h">{titulo}</div>
+      <p>{texto || "—"}</p>
+    </div>
+  );
+}
+
+// ---------- entrada ----------
+
+function ViaEntrada({ db, o, c, lista, interna, tecnicos, loja, cnpj }) {
+  const situacao = unicos(lista.map((e) => e.status)).join(" / ");
+  return (
+    <section className="cp-via">
+      <Cabecalho loja={loja} cnpj={cnpj} />
+      <Titulo texto={`COMPROVANTE DE ENTRADA${interna ? " INTERNO" : ""} - OS Nº ${numOS(o.numero)}`} aberta={o.abertaEm} />
+      <Cliente c={c} />
+      {lista.map((e) => (
+        <div key={e.eid}>
+          <DadosEquip e={e} acessorios={o.acessorios} />
+          <Texto titulo="Problema informado:" texto={e.relato} />
+        </div>
+      ))}
+      <div className="cp-sec">
+        <div className="cp-h">CONDIÇÕES DE SERVIÇOS:</div>
+        {CONDICOES_ENTRADA.map((t, i) => <div key={i}>{i + 1} - {t}</div>)}
+      </div>
+      <div className="cp-sec">
+        <div className="cp-lin">
+          <span>Data entrega/entrada: {fmtDia(o.abertaEm)} &nbsp; Hora: {fmtHora(o.abertaEm)}</span>
+          <span>Visto: {loja}</span>
+        </div>
+        <div>Situação da ordem: {situacao || "—"}</div>
+        <div>Técnico responsável: {tecnicos || "—"}</div>
+      </div>
+      <div className="cp-sec cp-lin">
+        <span>({interna ? " " : "X"}) Via do cliente &nbsp; ({interna ? "X" : " "}) Via da empresa</span>
+        <span>Visto: {c?.nome || ""}</span>
+      </div>
+    </section>
+  );
+}
+
+// ---------- saída ----------
+
+// Texto do prazo: um número só, ou um por equipamento quando forem diferentes
+function textoGarantia(comGarantia) {
+  const prazos = unicos(comGarantia.map((e) => e.garantiaDias));
+  if (prazos.length === 1) return `${prazos[0]} dias`;
+  return comGarantia.map((e) => `${e.garantiaDias} dias (${e.equipamento || "equipamento"})`).join(", ");
+}
+
+function Saida({ db, o, c, lista, tecnicos, loja, cnpj }) {
+  const retirados = lista.filter((e) => RETIRADOS.includes(e.status));
+  const quando = retirados.map((e) => dataSaida(o, e)).sort().at(-1);
+  const comGarantia = lista.filter((e) => e.status === "Consertado e retirado" && e.garantiaDias != null);
+  const todosConsertados = lista.every((e) => e.status === "Consertado e retirado");
+  const soma = (f) => lista.reduce((a, e) => a + (f(e) || 0), 0);
+  const vServico = soma((e) => e.valor),
+    vProdutos = soma(totalProdutos),
+    vDesconto = soma((e) => e.desconto),
+    vTotal = soma(valorFinal);
+  const pagamentos = unicos(lista.map((e) => e.pagamento)).join(" / ");
+  const pendente = lista.some((e) => e.status === "Consertado e retirado" && !e.pago);
 
   return (
-    <>
-      <h1>{db.config.nomeLoja || "Assistência técnica"}</h1>
-      <p className="sub">
-        <strong>{ent ? "ORDEM DE SERVIÇO — ENTRADA" : "ORDEM DE SERVIÇO — SAÍDA"}</strong> · nº {o.numero}
-        {idx != null && multi ? ` · equipamento ${idx + 1} de ${o.equipamentos.length}` : ""}
-      </p>
-      <p className="sub">Aberta em {fmtData(o.abertaEm)}{ent ? "" : " · Retirada em " + fmtData(o.finalizadaEm || iso())}</p>
-      <h2>Cliente</h2>
-      <p>{c?.nome} · {c?.telefone}</p>
-      <h2>Acessórios {ent ? "deixados" : "devolvidos"}</h2>
-      <p>{o.acessorios || "Nenhum"}</p>
+    <section className="cp-via">
+      <Cabecalho loja={loja} cnpj={cnpj} />
+      <Titulo texto={`ORDEM DE SERVIÇO Nº ${numOS(o.numero)}`} aberta={o.abertaEm} />
+      <Cliente c={c} />
+      <div className="cp-centro">COMPROVANTE DE SAÍDA - TERMOS DE GARANTIA</div>
 
-      {lista.map((e) =>
-        ent ? (
-          <div key={e.eid}>
-            <Cab e={e} />
-            <p><strong>Relato do cliente:</strong> {e.relato || "—"}</p>
-          </div>
-        ) : (
-          <div key={e.eid}>
-            <Cab e={e} />
-            <p><strong>Problema constatado:</strong> {e.problema || "—"}</p>
-            <p><strong>Serviço realizado:</strong> {e.servico || "—"}</p>
-            {e.insumos.length ? <p><strong>Insumos usados:</strong> {e.insumos.map((i) => nomeIns(db, i) + " ×" + i.quantidade).join(", ")}</p> : null}
-            <p>
-              {e.desconto ? <>Valor do serviço: {moeda(e.valor)} · Desconto: -{moeda(e.desconto)}<br /></> : null}
-              <strong>Valor{e.desconto ? " final" : ""}:</strong> {moeda(valorFinal(e))} · Pagamento: {e.pagamento || "—"}
-              {e.status === "Consertado e retirado" ? (e.pago ? " · Pago" : " · Pendente") : ""}
-            </p>
-          </div>
-        ),
+      {lista.map((e) => (
+        <div key={e.eid}>
+          <DadosEquip e={e} acessorios={o.acessorios} />
+          <Texto titulo="Problema informado:" texto={e.relato} />
+          <Texto titulo="Problema constatado:" texto={e.problema} />
+          <Texto titulo="Serviço executado:" texto={e.servico} />
+        </div>
+      ))}
+
+      {comGarantia.length ? (
+        <div className="cp-sec">
+          <div className="cp-h">SOBRE A GARANTIA DO SERVIÇO:</div>
+          <div>1 - A empresa garante seus serviços por um período de {textoGarantia(comGarantia)} contados a partir da data de retirada do produto ou equipamento.</div>
+          <div>2 - A garantia cobre a mão de obra e as peças usadas no conserto do aparelho.</div>
+          <div>3 - Este comprovante de saída é a sua garantia, portanto guarde-o com cuidado.</div>
+        </div>
+      ) : null}
+
+      <div className="cp-sec">
+        {todosConsertados
+          ? "Declaro ter utilizado o serviço desta empresa e que o produto foi devolvido em perfeito estado de funcionamento e testado antes da assinatura deste comprovante."
+          : `Declaro ter retirado ${lista.length > 1 ? "os equipamentos" : "o equipamento"} e os acessórios acima, na situação indicada.`}
+      </div>
+
+      <div className="cp-sec cp-lin">
+        <div>
+          <div>Situação: {unicos(lista.map((e) => e.status)).join(" / ") || "—"}</div>
+          <div>Data saída: {quando ? fmtDia(quando) : "—"} &nbsp; Hora saída: {quando ? fmtHora(quando) : "—"}</div>
+          <div>Pagamento: {pagamentos || "—"}{pendente ? " · Pendente" : ""}</div>
+        </div>
+        <div className="cp-val">
+          {vProdutos ? <div><span>VALOR PRODUTOS</span><span>{moeda(vProdutos)}</span></div> : null}
+          <div><span>VALOR SERVIÇOS</span><span>{moeda(vServico)}</span></div>
+          {vDesconto ? <div><span>VALOR DESCONTO</span><span>-{moeda(vDesconto)}</span></div> : null}
+          <div><strong>VALOR TOTAL</strong><strong>{moeda(vTotal)}</strong></div>
+        </div>
+      </div>
+
+      <div className="cp-sec">Técnico responsável: {tecnicos || "—"}</div>
+      <div className="cp-ass">
+        <div>Assinatura do técnico</div>
+        <div>Assinatura do cliente</div>
+      </div>
+      <div style={{ marginTop: 14 }}>(&nbsp;&nbsp;) Via do cliente &nbsp; (&nbsp;&nbsp;) Via da empresa</div>
+    </section>
+  );
+}
+
+export default function ImpressaoOS({ db, o, tipo, idx }) {
+  const c = acharCliente(db, o.clienteId);
+  const lista = idx == null ? o.equipamentos : [o.equipamentos[idx]];
+  const nomeTec = (e) => db.catalogo.tecnicos.find((x) => same(x.id, e.tecnicoId))?.nome;
+  const tecnicos = unicos(lista.map(nomeTec)).join(", ");
+  const loja = db.config.nomeLoja || "Assistência técnica";
+  const cnpj = db.config.cnpj;
+  const comum = { db, o, c, lista, tecnicos, loja, cnpj };
+
+  return (
+    <div className="cp">
+      {tipo === "entrada" ? (
+        <>
+          <ViaEntrada {...comum} />
+          <ViaEntrada {...comum} interna />
+        </>
+      ) : (
+        <Saida {...comum} />
       )}
-
-      {!ent && lista.length > 1 ? <><h2>Total</h2><p><strong>{moeda(total)}</strong></p></> : null}
-      <p className="sub" style={{ marginTop: 14 }}>
-        {ent ? `Declaro que entreguei ${plural ? "os equipamentos" : "o equipamento"} e os acessórios acima nas condições descritas.` : `Declaro que retirei ${plural ? "os equipamentos" : "o equipamento"} e os acessórios acima.`}
-      </p>
-      <Assinaturas />
-    </>
+    </div>
   );
 }

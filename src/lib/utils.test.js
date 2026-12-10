@@ -43,3 +43,19 @@ describe("texto e números", () => {
     expect(lerInteiro("-1")).toBeNull();
   });
 });
+
+import { fmtCnpj, numOS } from "./utils.js";
+
+describe("documentos impressos", () => {
+  it("formata o CNPJ, inclusive digitado aos poucos", () => {
+    expect(fmtCnpj("11222333000181")).toBe("11.222.333/0001-81");
+    expect(fmtCnpj("1122")).toBe("11.22");
+    expect(fmtCnpj("11.222.333/0001-81 sobra 99")).toBe("11.222.333/0001-81");
+    expect(fmtCnpj("")).toBe("");
+  });
+  it("numera a OS com 6 dígitos", () => {
+    expect(numOS(3913)).toBe("003913");
+    expect(numOS(7)).toBe("000007");
+    expect(numOS(1234567)).toBe("1234567");
+  });
+});

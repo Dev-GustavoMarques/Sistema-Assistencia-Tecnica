@@ -87,3 +87,28 @@ export function lerInteiro(v) {
   const n = Number(v);
   return Number.isInteger(n) && n >= 0 ? n : null;
 }
+
+// ---------- documentos impressos ----------
+
+// "15094187000107" -> "15.094.187/0001-07" (aceita digitação parcial)
+export function fmtCnpj(s) {
+  const d = digitos(s).slice(0, 14);
+  const p = [d.slice(0, 2), d.slice(2, 5), d.slice(5, 8), d.slice(8, 12), d.slice(12, 14)];
+  let r = p[0];
+  if (p[1]) r += "." + p[1];
+  if (p[2]) r += "." + p[2];
+  if (p[3]) r += "/" + p[3];
+  if (p[4]) r += "-" + p[4];
+  return r;
+}
+// número da OS com 6 dígitos, como nos comprovantes: 3913 -> "003913"
+export const numOS = (n) => String(n).padStart(6, "0");
+// "2026-12-10T11:24:00Z" -> "08:24" (horário do aparelho)
+export const fmtHora = (i) => {
+  const d = new Date(i);
+  return isNaN(d) ? "—" : d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+};
+export const fmtDia = (i) => {
+  const d = new Date(i);
+  return isNaN(d) ? "—" : dataBR(d);
+};

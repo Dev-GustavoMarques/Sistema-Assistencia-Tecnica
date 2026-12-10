@@ -81,17 +81,6 @@ npm run build   # gera a versão final na pasta dist/
 npm run preview # testa a versão final localmente
 ```
 
-## Publicando no GitHub Pages
-
-O repositório já tem o workflow `.github/workflows/deploy.yml`. Para ativar:
-
-1. No GitHub, abra **Settings → Pages**.
-2. Em **Build and deployment → Source**, escolha **GitHub Actions**.
-3. A cada push na branch `main`, o site é testado, construído e publicado. O endereço aparece na própria
-   página de Settings → Pages (e na aba **Actions**, no fim do deploy).
-
-Em todo Pull Request, o workflow `ci.yml` roda os testes e confere se o site compila.
-
 ## Como o código está organizado
 
 ```

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Select, CampoMoeda, CampoQtd } from "./Campos.jsx";
 import { COR_STATUS, GARANTIA_OPCOES, PAGTO, STATUS } from "../constants.js";
-import { acharProduto, descEq, diasStatus, nomeIns, nomeProd } from "../lib/regras.js";
+import { acharProduto, descEq, diasStatus, ehProdutoNoEstoque, nomeIns, nomeProd } from "../lib/regras.js";
 import { dias, fmtData, lerInteiro, moeda, ptSort, same } from "../lib/utils.js";
 import { lerControleConectado } from "../lib/leitorControle.js";
 
@@ -25,8 +25,10 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
 
   // opções dos selects
   const modelos = cat.modelos.map((m) => [m.id, `${cat.equipamentos.find((x) => same(x.id, m.equipamentoId))?.nome ?? "?"} · ${cat.marcas.find((x) => same(x.id, m.marcaId))?.nome ?? "?"} · ${m.nome}`]);
+  // a lista de insumos mostra só insumos: itens da categoria "Produtos" são revenda e ficam de fora
+  const escondidos = db.estoque.filter(ehProdutoNoEstoque).length;
   const grupos = new Map();
-  [...db.estoque].sort((a, b) => ptSort(a.nome, b.nome)).forEach((x) => {
+  db.estoque.filter((x) => !ehProdutoNoEstoque(x)).sort((a, b) => ptSort(a.nome, b.nome)).forEach((x) => {
     const k = x.categoria || "Sem categoria";
     if (!grupos.has(k)) grupos.set(k, []);
     grupos.get(k).push(x);
@@ -204,6 +206,11 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
             <input type="number" min="1" value={insQtd} onChange={(ev) => setInsQtd(ev.target.value)} />
             <button type="button" onClick={addInsumo}>Adicionar insumo</button>
           </div>
+          {escondidos ? (
+            <div className="mudo" style={{ fontSize: 13, marginTop: 4 }}>
+              {escondidos} item(ns) do estoque com categoria "Produtos" não aparecem aqui, porque são produtos de revenda. Na aba Estoque, use "Mover itens de categoria "Produtos" do estoque pra cá".
+            </div>
+          ) : null}
           {e.insumos.length ? e.insumos.map((x) => (
             <div className="lista-item" key={x.insumoId}>
               <span>{nomeIns(db, x)}</span>

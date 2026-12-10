@@ -1,7 +1,7 @@
 // Modelo de dados: como o "banco" é criado, limpo (sanitizado), migrado e guardado no navegador.
 
 import { KEY, KEY_ANTIGA, STATUS, GARANTIA_OPCOES, PAGTO, MODELO_AVISO } from "../constants.js";
-import { uid, iso, norm, fmtTel, inteiro } from "./utils.js";
+import { uid, iso, norm, fmtTel, fmtCnpj, inteiro } from "./utils.js";
 
 // Banco vazio (estado inicial de um sistema novo)
 export const vazio = () => ({
@@ -16,6 +16,7 @@ export const vazio = () => ({
     proximoNumero: 1,
     proximoVenda: 1,
     nomeLoja: "",
+    cnpj: "",
     lembretes: ["12:00", "17:00"],
     ultimoBackupEm: null,
     dispensados: [],
@@ -232,6 +233,7 @@ export function normalizar(d) {
     proximoNumero: Math.max(1, Math.floor(+c.proximoNumero || 1), ...v.ordens.map((o) => o.numero + 1)),
     proximoVenda: Math.max(1, Math.floor(+c.proximoVenda || 1), ...v.vendas.map((x) => x.numero + 1)),
     nomeLoja: String(c.nomeLoja ?? ""),
+    cnpj: fmtCnpj(c.cnpj),
     lembretes: l,
     ultimoBackupEm: c.ultimoBackupEm || null,
     dispensados: arr(c.dispensados),

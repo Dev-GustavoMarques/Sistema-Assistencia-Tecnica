@@ -249,8 +249,11 @@ export function cancelarVenda(db, id) {
 // ---------- migração: insumos da categoria "Produtos" -> produtos para revenda ----------
 export const nomeExiste = (lista, nome, ignorarId) => lista.some((i) => !same(i.id, ignorarId) && norm(i.nome) === norm(nome));
 
+// Item do estoque de insumos que na verdade é produto de revenda (sistema antigo: categoria "Produtos").
+// Esses itens ficam fora da lista de insumos da OS; o certo é movê-los para "Produtos para revenda".
+export const ehProdutoNoEstoque = (i) => norm(i.categoria) === norm("Produtos");
 export function itensParaMigrar(db) {
-  return db.estoque.filter((i) => norm(i.categoria) === norm("Produtos"));
+  return db.estoque.filter(ehProdutoNoEstoque);
 }
 export function migrarEstoqueParaProdutos(db) {
   const alvos = itensParaMigrar(db);

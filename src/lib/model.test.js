@@ -81,3 +81,10 @@ describe("importação de backup", () => {
     expect(r.novo.ordens).toHaveLength(atual.ordens.length);
   });
 });
+
+describe("CNPJ da loja", () => {
+  it("começa vazio e é formatado ao importar", () => {
+    expect(normalizar({}).config.cnpj).toBe("");
+    expect(normalizar({ config: { cnpj: "11222333000181" } }).config.cnpj).toBe("11.222.333/0001-81");
+  });
+});

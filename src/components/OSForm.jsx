@@ -1,0 +1,281 @@
+import { useEffect, useRef, useState } from "react";
+import Dialog from "./Dialog.jsx";
+import EquipForm from "./EquipForm.jsx";
+import ImpressaoOS from "./impressao/ImpressaoOS.jsx";
+import { useApp } from "../AppContext.jsx";
+import { aplicarSalvarOS, acharCliente, acharOrdem, descEq, diasTotais, excluirOS, finalizarOS, reabrirOS, validarFinalizacao, valorFinal } from "../lib/regras.js";
+import { equipSalvo, formDeOS, novoEquip, paraForm, totalDoFormulario } from "../lib/formOS.js";
+import { dias, digitos, fmtTel, iso, moeda, norm, same, telValido, uid } from "../lib/utils.js";
+
+// Janela da OS (nova ou existente). `osId` null = nova; `idx` = equipamento que deve abrir expandido.
+// `k` muda quando a mesma janela precisa recomeçar do zero (ex.: ao reabrir uma OS finalizada).
+export default function OSForm({ aberto, k, osId, idx, onFechar, onReabrir }) {
+  return (
+    <Dialog aberto={aberto} onFechar={onFechar}>
+      <Corpo key={k} osId={osId} idx={idx} onFechar={onFechar} onReabrir={onReabrir} />
+    </Dialog>
+  );
+}
+
+function Corpo({ osId, idx, onFechar, onReabrir }) {
+  const { db, update, getDb, msg, confirmar, imprimir } = useApp();
+  // `form` guarda o que está na tela (textos dos campos). Só vai para o banco ao clicar em Salvar.
+  const [form, setForm] = useState(() => formDeOS(osId ? acharOrdem(getDb(), osId) : null, idx));
+  const [erro, setErro] = useState("");
+  const [cliQ, setCliQ] = useState("");
+  const [novoCli, setNovoCli] = useState(null); // null = escondido | { nome, tel }
+  const lista = useRef(null);
+
+  const os = form.id ? acharOrdem(db, form.id) : null;
+  const cliente = acharCliente(db, form.clienteId);
+  const total = totalDoFormulario(form.equips);
+  const fin = form.fin;
+
+  // ao abrir clicando num equipamento específico, rola até ele
+  useEffect(() => {
+    if (idx == null) return;
+    const t = requestAnimationFrame(() => lista.current?.children[idx]?.scrollIntoView({ block: "start" }));
+    return () => cancelAnimationFrame(t);
+  }, [idx]);
+
+  const setEq = (i, patch) => setForm((f) => ({ ...f, equips: f.equips.map((e, k) => (k === i ? { ...e, ...patch } : e)) }));
+  const setTodosAbertos = (v) => setForm((f) => ({ ...f, equips: f.equips.map((e) => ({ ...e, aberto: v })) }));
+
+  // Grava a OS. Devolve a OS salva ou null se houve erro.
+  function salvar(fechar = true) {
+    setErro("");
+    const r = update((d) => aplicarSalvarOS(d, form));
+    if (r.erro) {
+      if (r.equipIdx != null) setEq(r.equipIdx, { aberto: true });
+      setErro(r.erro);
+      return null;
+    }
+    const { os: salva, aviso } = r;
+    const abertos = new Map(form.equips.map((f) => [String(f.eid), f.aberto]));
+    setForm((f) => ({ ...f, id: salva.id, equips: salva.equipamentos.map((x) => ({ ...paraForm(x), aberto: abertos.get(String(x.eid)) })) }));
+    if (fechar) {
+      onFechar();
+      msg(`OS ${salva.numero} salva.${aviso ? " " + aviso : ""}`, !!aviso);
+    } else if (aviso) msg(`OS ${salva.numero} salva. ${aviso}`, true);
+    return salva;
+  }
+
+  async function finalizar() {
+    const salva = salvar(false);
+    if (!salva) return;
+    const err = validarFinalizacao(salva);
+    if (err) return setErro(err);
+    const c = acharCliente(getDb(), salva.clienteId),
+      soma = salva.equipamentos.reduce((a, e) => a + (valorFinal(e) || 0), 0);
+    const r = await confirmar({
+      titulo: `Finalizar OS ${salva.numero}?`,
+      ok: "Finalizar",
+      texto: (
+        <>
+          <p>{c?.nome}</p>
+          <ul>
+            {salva.equipamentos.map((e, i) => (
+              <li key={e.eid}>
+                {salva.equipamentos.length > 1 ? `Equip. ${i + 1}: ` : ""}{descEq(e)} · {e.status} · {moeda(valorFinal(e))}
+                {e.status === "Consertado e retirado" && !e.pago ? <> · <strong>pendente</strong></> : null}
+              </li>
+            ))}
+          </ul>
+          <p>Total: <strong>{moeda(soma)}</strong></p>
+          <p className="mudo">Vai para “OS finalizadas”, em cinza, e os dias totais congelam.</p>
+        </>
+      ),
+    });
+    if (!r.ok) return;
+    update((d) => finalizarOS(d, salva.id));
+    onFechar();
+    msg(`OS ${salva.numero} finalizada.`);
+  }
+
+  async function reabrir() {
+    const r = await confirmar({
+      titulo: `Reabrir OS ${os.numero}?`,
+      ok: "Reabrir",
+      texto: <p className="mudo">Volta para “OS em aberto”. Os dias neste status de cada equipamento recomeçam em zero.</p>,
+    });
+    if (!r.ok) return;
+    update((d) => reabrirOS(d, os.id));
+    msg(`OS ${os.numero} reaberta.`);
+    onReabrir(os.id); // o App troca para a aba "OS em aberto" e reabre a OS já destravada
+  }
+
+  async function excluir() {
+    const tem = os.equipamentos.some((e) => e.insumos.length > 0 || (e.produtos || []).length > 0);
+    const r = await confirmar({
+      titulo: `Excluir OS ${os.numero}?`,
+      ok: "Excluir",
+      perigo: true,
+      texto: (
+        <>
+          <p>{cliente?.nome} · {os.equipamentos.map(descEq).join(" + ")}</p>
+          <p className="mudo">Não dá para desfazer. O número {os.numero} não será reaproveitado.</p>
+        </>
+      ),
+      extra: tem ? { rotulo: "Devolver os insumos/produtos ao estoque", marcado: true } : null,
+    });
+    if (!r.ok) return;
+    update((d) => excluirOS(d, os.id, tem && r.marcado));
+    onFechar();
+    msg(`OS ${os.numero} excluída.`);
+  }
+
+  function pdf(tipo, i) {
+    const salva = fin ? os : salvar(false); // OS finalizada não é regravada; imprime como está
+    if (!salva) return;
+    const c = acharCliente(getDb(), salva.clienteId);
+    imprimir(`OS-${salva.numero}-${tipo}${i != null ? "-eq" + (i + 1) : ""}-${(c?.nome || "cliente").replace(/\s+/g, "-")}`, <ImpressaoOS db={getDb()} o={salva} tipo={tipo} idx={i} />);
+  }
+
+  async function removerEquip(i) {
+    const f = form.equips[i];
+    if (equipSalvo(os, f.eid)) {
+      const velho = equipSalvo(os, f.eid);
+      const temEstorno = velho.insumos.length || (velho.produtos || []).length;
+      const r = await confirmar({
+        titulo: `Remover equipamento ${i + 1}?`,
+        ok: "Remover",
+        perigo: true,
+        texto: (
+          <>
+            <p>{descEq(f)}</p>
+            <p className="mudo">Só vale ao salvar a OS.{temEstorno ? " Os insumos/produtos dele voltam ao estoque (estorno)." : ""}</p>
+          </>
+        ),
+      });
+      if (!r.ok) return;
+    }
+    setForm((fm) => ({ ...fm, equips: fm.equips.filter((_, k) => k !== i) }));
+  }
+
+  // remove um insumo ou produto da lista do equipamento (pede confirmação se já estava salvo)
+  async function removerItem(i, tipo, x) {
+    const f = form.equips[i],
+      campo = tipo === "insumo" ? "insumos" : "produtos",
+      idKey = tipo === "insumo" ? "insumoId" : "produtoId";
+    if (equipSalvo(os, f.eid)?.[campo].some((y) => same(y[idKey], x[idKey]))) {
+      const r = await confirmar({
+        titulo: `Remover ${tipo}?`,
+        ok: "Remover",
+        perigo: true,
+        texto: (
+          <>
+            <p>{x.nome} · {x.quantidade}</p>
+            <p className="mudo">Ao salvar, a quantidade volta ao estoque{tipo === "produto" ? " de produtos" : ""} (estorno).</p>
+          </>
+        ),
+      });
+      if (!r.ok) return;
+    }
+    setEq(i, { [campo]: f[campo].filter((y) => y !== x) });
+  }
+
+  // ---------- cliente ----------
+  const q = norm(cliQ),
+    qd = digitos(cliQ);
+  const resultados = q || qd ? db.clientes.filter((c) => norm(c.nome).includes(q) || (qd && digitos(c.telefone).includes(qd))).slice(0, 6) : [];
+
+  function cadastrarCliente() {
+    const nome = novoCli.nome.trim(),
+      tel = fmtTel(novoCli.tel);
+    if (!nome || !telValido(tel)) return setErro("Informe nome e telefone com DDD: (xx) xxxxx-xxxx.");
+    const c = { id: uid(), nome, telefone: tel, criadoEm: iso() };
+    update((d) => {
+      d.clientes.push(c);
+    });
+    setForm((f) => ({ ...f, clienteId: c.id }));
+    setNovoCli(null);
+    setErro("");
+  }
+
+  return (
+    <div className="dlg">
+      <h3>{os ? `OS ${os.numero}` : `Nova OS (será a nº ${db.config.proximoNumero})`}</h3>
+      <div className="linha" style={{ marginBottom: 4 }}>
+        {os && <span className="mudo" style={{ fontStyle: "italic" }}>{os.finalizada ? `Finalizada · a OS durou ${dias(diasTotais(os))}` : `OS com ${dias(diasTotais(os))}`}</span>}
+      </div>
+      {form.equips.length > 1 && (
+        <div className="linha" style={{ marginBottom: 4 }}>
+          <button type="button" className="pequeno" onClick={() => setTodosAbertos(true)}>Expandir todos os equipamentos</button>
+          <button type="button" className="pequeno" onClick={() => setTodosAbertos(false)}>Recolher todos</button>
+        </div>
+      )}
+
+      <fieldset disabled={fin}>
+        <label>Cliente</label>
+        {cliente ? (
+          <div className="sel">
+            <strong>{cliente.nome}</strong> · {cliente.telefone}{" "}
+            {!fin && <button type="button" className="pequeno" style={{ float: "right" }} onClick={() => setForm((f) => ({ ...f, clienteId: null }))}>Trocar</button>}
+          </div>
+        ) : (
+          <div>
+            <input placeholder="Buscar cliente por nome ou telefone…" autoComplete="off" value={cliQ} onChange={(e) => setCliQ(e.target.value)} />
+            <div className="res">
+              {resultados.map((c) => (
+                <button type="button" key={c.id} onClick={() => setForm((f) => ({ ...f, clienteId: c.id }))}>{c.nome} · {c.telefone}</button>
+              ))}
+              {!resultados.length && cliQ.trim() && <div className="mudo" style={{ fontSize: 13, marginTop: 4 }}>Nenhum cliente encontrado.</div>}
+            </div>
+            <button type="button" className="pequeno" style={{ marginTop: 6 }} onClick={() => setNovoCli((n) => (n ? null : { nome: "", tel: "" }))}>+ Novo cliente</button>
+            {novoCli && (
+              <div className="grid3" style={{ marginTop: 6 }}>
+                <input placeholder="Nome" value={novoCli.nome} onChange={(e) => setNovoCli({ ...novoCli, nome: e.target.value })} />
+                <input inputMode="numeric" maxLength={15} placeholder="(11) 98888-7777" value={novoCli.tel} onChange={(e) => setNovoCli({ ...novoCli, tel: fmtTel(e.target.value) })} />
+                <button type="button" onClick={cadastrarCliente}>Cadastrar</button>
+              </div>
+            )}
+          </div>
+        )}
+        <label htmlFor="fAcess">Acessórios deixados (vale para a OS toda: carregador, cabo, capa…)</label>
+        <input id="fAcess" placeholder="Ex.: carregador, 1 controle. Vazio = nada deixado" value={form.acessorios} onChange={(e) => setForm((f) => ({ ...f, acessorios: e.target.value }))} />
+      </fieldset>
+
+      <label style={{ marginTop: 10 }}>Equipamentos</label>
+      <div ref={lista}>
+        {form.equips.map((e, i) => (
+          <EquipForm
+            key={e.eid}
+            db={db}
+            e={e}
+            i={i}
+            total={form.equips.length}
+            fin={fin}
+            salvo={equipSalvo(os, e.eid)}
+            podePDF={!!os}
+            setEq={setEq}
+            msg={msg}
+            onErro={setErro}
+            onAlternar={() => setEq(i, { aberto: e.aberto === false })}
+            onRemoverEquip={() => removerEquip(i)}
+            onRemoverItem={(tipo, x) => removerItem(i, tipo, x)}
+            onPdf={(tipo) => pdf(tipo, i)}
+          />
+        ))}
+      </div>
+      {!fin && (
+        <button type="button" className="pequeno" style={{ marginTop: 10 }} onClick={() => setForm((f) => ({ ...f, equips: [...f.equips, novoEquip()] }))}>
+          + Adicionar outro equipamento
+        </button>
+      )}
+      <datalist id="dlEquip">{[...new Set([...db.catalogo.equipamentos.map((x) => x.nome), ...db.ordens.flatMap((o) => o.equipamentos.map((e) => e.equipamento)).filter(Boolean)])].map((n) => <option key={n} value={n} />)}</datalist>
+      <datalist id="dlMarca">{db.catalogo.marcas.map((m) => <option key={m.id} value={m.nome} />)}</datalist>
+
+      <div style={{ marginTop: 12, fontWeight: 700 }}>{total != null ? `Total da OS: ${moeda(total)}` : ""}</div>
+      <div className="erro">{erro}</div>
+      <div className="rodape">
+        {os && <button type="button" onClick={() => pdf("entrada")}>PDF de entrada</button>}
+        {os && <button type="button" onClick={() => pdf("saida")}>PDF de saída</button>}
+        {os && <button type="button" className="perigo" onClick={excluir}>Excluir</button>}
+        {fin && <button type="button" onClick={reabrir}>Reabrir</button>}
+        {os && !fin && <button type="button" onClick={finalizar}>Finalizar</button>}
+        <button type="button" onClick={onFechar}>Fechar</button>
+        {!fin && <button type="button" className="primario" onClick={() => salvar(true)}>Salvar</button>}
+      </div>
+    </div>
+  );
+}

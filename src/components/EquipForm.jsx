@@ -1,0 +1,237 @@
+import { useState } from "react";
+import { Select, CampoMoeda, CampoQtd } from "./Campos.jsx";
+import { COR_STATUS, GARANTIA_OPCOES, PAGTO, STATUS } from "../constants.js";
+import { acharProduto, descEq, diasStatus, nomeIns, nomeProd } from "../lib/regras.js";
+import { dias, fmtData, lerInteiro, moeda, ptSort, same } from "../lib/utils.js";
+import { lerControleConectado } from "../lib/leitorControle.js";
+
+// Bloco de UM equipamento dentro do formulário da OS.
+// Props:
+//  e        - dados do equipamento no formulário       i      - posição (0, 1, 2...)
+//  total    - quantos equipamentos a OS tem             fin    - OS finalizada (campos travados)
+//  salvo    - versão já gravada deste equipamento (ou undefined, se é novo)
+//  podePDF  - mostra os botões de PDF (só depois de a OS existir)
+export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq, onAlternar, onRemoverEquip, onRemoverItem, onPdf, onErro, msg }) {
+  const cat = db.catalogo;
+  const [insSel, setInsSel] = useState("");
+  const [insQtd, setInsQtd] = useState("1");
+  const [prodSel, setProdSel] = useState("");
+  const [prodQtd, setProdQtd] = useState("1");
+  const [lendo, setLendo] = useState(false);
+
+  const cor = fin ? "cinza" : COR_STATUS[e.status] || "nenhuma";
+  const aberto = e.aberto !== false;
+  const hist = salvo && salvo.historicoStatus.length ? [...salvo.historicoStatus].reverse() : [];
+
+  // opções dos selects
+  const modelos = cat.modelos.map((m) => [m.id, `${cat.equipamentos.find((x) => same(x.id, m.equipamentoId))?.nome ?? "?"} · ${cat.marcas.find((x) => same(x.id, m.marcaId))?.nome ?? "?"} · ${m.nome}`]);
+  const grupos = new Map();
+  [...db.estoque].sort((a, b) => ptSort(a.nome, b.nome)).forEach((x) => {
+    const k = x.categoria || "Sem categoria";
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(x);
+  });
+  const gruposOrd = [...grupos.entries()].sort((a, b) => ptSort(a[0], b[0]));
+  const insEf = insSel || gruposOrd[0]?.[1][0]?.id || "";
+  const produtos = [...db.produtos].sort((a, b) => ptSort(a.nome, b.nome));
+  const prodEf = prodSel || produtos[0]?.id || "";
+
+  function escolherModelo(id) {
+    const m = cat.modelos.find((x) => same(x.id, id));
+    if (!m) return;
+    setEq(i, {
+      equipamento: cat.equipamentos.find((x) => same(x.id, m.equipamentoId))?.nome ?? "",
+      marca: cat.marcas.find((x) => same(x.id, m.marcaId))?.nome ?? "",
+      modelo: m.nome,
+    });
+  }
+
+  function addInsumo() {
+    const it = db.estoque.find((x) => same(x.id, insEf)),
+      q = lerInteiro(insQtd);
+    if (!it) return onErro("Escolha um insumo.");
+    if (q === null || q <= 0) return onErro("Quantidade inválida: use um número inteiro maior que zero.");
+    onErro("");
+    const j = e.insumos.find((x) => same(x.insumoId, it.id));
+    setEq(i, { insumos: j ? e.insumos.map((x) => (x === j ? { ...x, quantidade: x.quantidade + q } : x)) : [...e.insumos, { insumoId: it.id, nome: it.nome, quantidade: q }] });
+  }
+  function addProduto() {
+    const it = acharProduto(db, prodEf),
+      q = lerInteiro(prodQtd);
+    if (!it) return onErro("Escolha um produto.");
+    if (q === null || q <= 0) return onErro("Quantidade inválida: use um número inteiro maior que zero.");
+    onErro("");
+    const j = e.produtos.find((x) => same(x.produtoId, it.id));
+    setEq(i, { produtos: j ? e.produtos.map((x) => (x === j ? { ...x, quantidade: x.quantidade + q } : x)) : [...e.produtos, { produtoId: it.id, nome: it.nome, quantidade: q, precoUnit: it.precoVenda }] });
+  }
+
+  // Lê serial, cor, placa e Bluetooth de um controle PlayStation ligado por USB (WebHID)
+  async function lerControle() {
+    setLendo(true);
+    try {
+      const { modelo, serial, cor, modeloPlaca, enderecoBluetooth } = await lerControleConectado();
+      const p = { serie: serial };
+      if (!e.modelo.trim()) p.modelo = modelo;
+      // só sobrescreve se a leitura trouxe valor
+      if (cor) p.cor = cor;
+      if (modeloPlaca) p.modeloPlaca = modeloPlaca;
+      if (enderecoBluetooth) p.enderecoBluetooth = enderecoBluetooth;
+      setEq(i, p);
+      msg(`Lido: ${modelo}, serial ${serial}${cor ? ", cor " + cor : ""}.`);
+    } catch (err) {
+      msg(err.message || "Não foi possível ler o controle.", true);
+    } finally {
+      setLendo(false);
+    }
+  }
+
+  const campo = (rotulo, nome, extra = {}) => (
+    <div>
+      <label htmlFor={`eq${e.eid}-${nome}`}>{rotulo}</label>
+      <input id={`eq${e.eid}-${nome}`} value={e[nome]} onChange={(ev) => setEq(i, { [nome]: ev.target.value })} {...extra} />
+    </div>
+  );
+
+  return (
+    <div className={`sel c-${cor}`} style={{ marginTop: 10, borderLeft: "6px solid var(--cor, var(--borda))" }}>
+      <div
+        className="linha eqh"
+        role="button"
+        tabIndex={0}
+        aria-expanded={aberto}
+        onClick={onAlternar}
+        onKeyDown={(ev) => { if ((ev.key === "Enter" || ev.key === " ") && ev.target === ev.currentTarget) { ev.preventDefault(); onAlternar(); } }}
+      >
+        <span className="seta">{aberto ? "▾" : "▸"}</span>
+        <strong>Equipamento {i + 1}</strong>
+        <span className="mudo">{descEq(e) || "(novo)"}</span>
+        <span className={`c-${cor}`}><span className="chip">{e.status}</span></span>
+        {salvo && !fin && <span className="mudo" style={{ fontSize: 13, fontStyle: "italic" }}>há {dias(diasStatus(salvo))} neste status</span>}
+      </div>
+
+      <div hidden={!aberto}>
+        <fieldset disabled={fin}>
+          {total > 1 && !fin && (
+            <div className="linha" style={{ marginTop: 8 }}>
+              <button type="button" className="pequeno perigo" onClick={onRemoverEquip}>Remover este equipamento</button>
+            </div>
+          )}
+          <label>Modelo do catálogo (preenche os campos abaixo)</label>
+          <Select value="" onChange={(ev) => escolherModelo(ev.target.value)}>
+            <option value="">Escolher modelo cadastrado</option>
+            {modelos.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+          </Select>
+          <div className="grid3">
+            {campo("Equipamento", "equipamento", { list: "dlEquip" })}
+            {campo("Marca", "marca", { list: "dlMarca" })}
+            {campo("Modelo", "modelo")}
+          </div>
+          <label>Número de série</label>
+          <div className="linha">
+            <input value={e.serie} onChange={(ev) => setEq(i, { serie: ev.target.value })} style={{ flex: 1 }} />
+            <button type="button" className="pequeno" disabled={lendo} onClick={lerControle} title="Lê dados de um controle PlayStation conectado por USB (só funciona no computador, Chrome ou Edge)">
+              {lendo ? "Conectando..." : "Ler controle conectado"}
+            </button>
+          </div>
+          <div className="grid3">
+            {campo("Cor", "cor")}
+            {campo("Modelo da placa", "modeloPlaca")}
+            {campo("Endereço Bluetooth", "enderecoBluetooth")}
+          </div>
+          <label>Técnico responsável</label>
+          <Select value={e.tecnicoId ?? ""} onChange={(ev) => setEq(i, { tecnicoId: ev.target.value })}>
+            <option value="">Sem técnico definido</option>
+            {cat.tecnicos.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
+          </Select>
+          <label>O que o cliente disse</label>
+          <textarea value={e.relato} onChange={(ev) => setEq(i, { relato: ev.target.value })} />
+          <label>Problema constatado</label>
+          <textarea value={e.problema} onChange={(ev) => setEq(i, { problema: ev.target.value })} />
+          <label>Serviço realizado</label>
+          <textarea value={e.servico} onChange={(ev) => setEq(i, { servico: ev.target.value })} />
+          <div className="grid3">
+            <div><label>Valor do serviço (R$)</label><CampoMoeda value={e.valorTxt} onChange={(v) => setEq(i, { valorTxt: v })} /></div>
+            <div><label>Desconto (R$)</label><CampoMoeda value={e.descontoTxt} onChange={(v) => setEq(i, { descontoTxt: v })} /></div>
+            <div>
+              <label>Método de pagamento</label>
+              <Select value={e.pagamento} onChange={(ev) => setEq(i, { pagamento: ev.target.value })}>
+                <option value="">Escolher forma de pagamento</option>
+                {PAGTO.map((p) => <option key={p}>{p}</option>)}
+              </Select>
+            </div>
+          </div>
+
+          <label>Produto levado junto (opcional)</label>
+          <div className="grid3">
+            <Select value={prodEf} onChange={(ev) => setProdSel(ev.target.value)}>
+              {produtos.length ? produtos.map((x) => <option key={x.id} value={x.id}>{x.nome} · {moeda(x.precoVenda)} (estoque {x.quantidade})</option>) : <option value="">Sem produtos cadastrados (ver Cadastros)</option>}
+            </Select>
+            <input type="number" min="1" value={prodQtd} onChange={(ev) => setProdQtd(ev.target.value)} />
+            <button type="button" onClick={addProduto}>Adicionar produto</button>
+          </div>
+          {e.produtos.length ? e.produtos.map((x) => (
+            <div className="lista-item" key={x.produtoId}>
+              <span>{nomeProd(db, x)} · {moeda(x.precoUnit)} cada = {moeda(x.quantidade * x.precoUnit)}</span>
+              <span className="linha">
+                <CampoQtd style={{ width: 80 }} valor={x.quantidade} onErro={onErro} onConfirmar={(q) => { onErro(""); setEq(i, { produtos: e.produtos.map((y) => (y === x ? { ...y, quantidade: q } : y)) }); }} />
+                <button type="button" className="pequeno perigo" onClick={() => onRemoverItem("produto", x)}>Remover</button>
+              </span>
+            </div>
+          )) : <div className="mudo" style={{ fontSize: 13, marginTop: 4 }}>Nenhum produto neste equipamento.</div>}
+
+          <label className="linha" style={{ gap: 8, marginTop: 8 }}>
+            <input type="checkbox" checked={e.pago} onChange={(ev) => setEq(i, { pago: ev.target.checked })} style={{ width: "auto" }} /> Cliente já pagou
+          </label>
+          {e.status === "Consertado e retirado" && (
+            <>
+              <label>Garantia</label>
+              <Select value={e.garantiaDias == null ? "" : String(e.garantiaDias)} onChange={(ev) => setEq(i, { garantiaDias: ev.target.value === "" ? null : +ev.target.value })} className="garantia">
+                {GARANTIA_OPCOES.map((d) => <option key={d} value={d}>{d} dias{d === 90 ? " (padrão)" : ""}</option>)}
+                <option value="">Sem garantia</option>
+              </Select>
+            </>
+          )}
+
+          <label>Insumos usados (opcional)</label>
+          <div className="grid3">
+            <Select value={insEf} onChange={(ev) => setInsSel(ev.target.value)}>
+              {gruposOrd.length ? gruposOrd.map(([k, l]) => (
+                <optgroup label={k} key={k}>
+                  {l.map((x) => <option key={x.id} value={x.id}>{x.nome} (estoque {x.quantidade}{x.quantidade < x.minimo ? ", baixo" : ""})</option>)}
+                </optgroup>
+              )) : <option value="">Sem insumos cadastrados</option>}
+            </Select>
+            <input type="number" min="1" value={insQtd} onChange={(ev) => setInsQtd(ev.target.value)} />
+            <button type="button" onClick={addInsumo}>Adicionar insumo</button>
+          </div>
+          {e.insumos.length ? e.insumos.map((x) => (
+            <div className="lista-item" key={x.insumoId}>
+              <span>{nomeIns(db, x)}</span>
+              <span className="linha">
+                <CampoQtd style={{ width: 80 }} valor={x.quantidade} onErro={onErro} onConfirmar={(q) => { onErro(""); setEq(i, { insumos: e.insumos.map((y) => (y === x ? { ...y, quantidade: q } : y)) }); }} />
+                <button type="button" className="pequeno perigo" onClick={() => onRemoverItem("insumo", x)}>Remover</button>
+              </span>
+            </div>
+          )) : <div className="mudo" style={{ fontSize: 13, marginTop: 4 }}>Nenhum insumo neste equipamento.</div>}
+
+          <label>Status</label>
+          <Select value={e.status} onChange={(ev) => setEq(i, { status: ev.target.value })}>
+            {STATUS.map((s) => <option key={s}>{s}</option>)}
+          </Select>
+        </fieldset>
+
+        {hist.length > 0 && (
+          <div className="mov" style={{ marginTop: 8 }}>
+            Histórico: {hist.map((h) => `${fmtData(h.em)} — ${h.status}${h.nota ? " (" + h.nota + ")" : ""}`).join(" · ")}
+          </div>
+        )}
+        {podePDF && (
+          <div className="linha" style={{ marginTop: 10 }}>
+            <button type="button" className="pequeno" onClick={() => onPdf("entrada")}>PDF de entrada (só este)</button>
+            <button type="button" className="pequeno" onClick={() => onPdf("saida")}>PDF de saída (só este)</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

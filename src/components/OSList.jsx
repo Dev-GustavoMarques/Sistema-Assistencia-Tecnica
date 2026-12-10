@@ -1,0 +1,119 @@
+import { useApp } from "../AppContext.jsx";
+import { Select } from "./Campos.jsx";
+import { STATUS } from "../constants.js";
+import { acharCliente, corDe, descEq, diasStatus, diasTotais, equipamentosConhecidos, garantiaInfo, gruposDaLista, valorFinal } from "../lib/regras.js";
+import { dias, moeda } from "../lib/utils.js";
+
+// Lista de OS (abas "OS em aberto" e "OS finalizadas").
+// Os filtros ficam no App (prop `filtros`) para não se perderem ao trocar de aba.
+export default function OSList({ finalizadas, filtros, setFiltros, onAbrir }) {
+  const { db } = useApp();
+  const set = (p) => setFiltros((f) => ({ ...f, ...p }));
+  const equips = equipamentosConhecidos(db);
+  // se o filtro escolhido deixou de existir, volta para "todos"
+  const equipEf = equips.some(([k]) => k === filtros.equip) ? filtros.equip : "";
+  const grupos = gruposDaLista(db, { finalizadas, busca: filtros.busca, status: filtros.status, equip: equipEf, ordem: filtros.ordem, dir: filtros.dir });
+
+  function alternarGrupo(id) {
+    setFiltros((f) => {
+      const abertos = new Set(f.abertos);
+      abertos.has(id) ? abertos.delete(id) : abertos.add(id);
+      return { ...f, abertos };
+    });
+  }
+
+  function Cartao({ o, e, i }) {
+    const c = acharCliente(db, o.clienteId),
+      cor = corDe(o, e),
+      multi = o.equipamentos.length > 1;
+    const linhaDias = o.finalizada
+      ? `Finalizada · a OS durou ${dias(diasTotais(o))}${garantiaInfo(o, e)}`
+      : `há ${dias(diasStatus(e))} neste status · OS com ${dias(diasTotais(o))}`;
+    return (
+      <div className={`os c-${cor} ${o.finalizada ? "fin" : ""}`} onClick={() => onAbrir(o.id, i)}>
+        <div className="os-top">
+          <strong>OS {o.numero}{multi ? ` equipamento ${i + 1}` : ""}</strong>
+          <span className="chip">{e.status}</span>
+          {e.valor != null && (
+            <span className="chip" style={e.pago ? { borderColor: "var(--verde)", color: "var(--verde)" } : { borderColor: "var(--vermelho)", color: "var(--vermelho)" }}>
+              {e.pago ? "Pago" : "Pendente"}
+            </span>
+          )}
+          <span className="val">{moeda(valorFinal(e))}</span>
+        </div>
+        <div>{c ? c.nome : "(cliente removido)"} · <span className="mudo">{c ? c.telefone : ""}</span></div>
+        <div className="mudo">{descEq(e)}</div>
+        <div className="dias">{linhaDias}</div>
+      </div>
+    );
+  }
+
+  function Grupo({ o, itens }) {
+    const c = acharCliente(db, o.clienteId),
+      aberto = filtros.abertos.has(String(o.id)),
+      cor = o.finalizada ? "cinza" : "nenhuma";
+    const vs = o.equipamentos.filter((e) => e.valor != null),
+      total = vs.length ? moeda(vs.reduce((a, e) => a + valorFinal(e), 0)) : "—";
+    const cont = itens.length === o.equipamentos.length ? `${itens.length} equipamentos` : `${itens.length} de ${o.equipamentos.length} equipamentos`;
+    const n = itens.length,
+      v = (c2) => (c2 === "nenhuma" ? "var(--borda)" : `var(--${c2})`);
+    // barra colorida à esquerda, com uma faixa para cada equipamento
+    const barra = `linear-gradient(to bottom, ${itens.map(({ e }, k) => `${v(corDe(o, e))} ${((k * 100) / n).toFixed(3)}% ${(((k + 1) * 100) / n).toFixed(3)}%`).join(", ")})`;
+    return (
+      <>
+        <div
+          className={`os grupo-h c-${cor} ${o.finalizada ? "fin" : ""}`}
+          style={{ "--barra": barra }}
+          role="button"
+          tabIndex={0}
+          aria-expanded={aberto}
+          onClick={() => alternarGrupo(String(o.id))}
+          onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); alternarGrupo(String(o.id)); } }}
+        >
+          <div className="os-top">
+            <span className="seta">{aberto ? "▾" : "▸"}</span>
+            <strong>OS {o.numero}</strong>
+            <span className="mudo">{cont}</span>
+            <span className="pontos">{itens.map(({ e }) => <span key={e.eid} className={`ponto c-${corDe(o, e)}`} title={e.status} />)}</span>
+            <span className="val">{total}</span>
+          </div>
+          <div>{c ? c.nome : "(cliente removido)"} · <span className="mudo">{c ? c.telefone : ""}</span></div>
+          <div className="dias">{o.finalizada ? `Finalizada · a OS durou ${dias(diasTotais(o))}` : `OS com ${dias(diasTotais(o))}`}</div>
+        </div>
+        {aberto && <div className="grupo-corpo">{itens.map((it) => <Cartao key={it.e.eid} o={o} e={it.e} i={it.i} />)}</div>}
+      </>
+    );
+  }
+
+  return (
+    <section id="vOS">
+      <div className="card barra">
+        <input type="search" placeholder="Buscar por cliente, nº da OS ou telefone…" value={filtros.busca} onChange={(e) => set({ busca: e.target.value })} />
+        <Select value={filtros.status} onChange={(e) => set({ status: e.target.value })}>
+          <option value="">Todos os status</option>
+          {STATUS.map((s) => <option key={s}>{s}</option>)}
+        </Select>
+        <Select value={equipEf} onChange={(e) => set({ equip: e.target.value })}>
+          <option value="">Todos os equipamentos</option>
+          {equips.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+        </Select>
+        <select value={filtros.ordem} onChange={(e) => set({ ordem: e.target.value })}>
+          <option value="numero">Ordenar: nº da OS</option>
+          <option value="aberta">Ordenar: data de abertura</option>
+          <option value="mudanca">Ordenar: última mudança de status</option>
+          <option value="cliente">Ordenar: cliente</option>
+        </select>
+        <button type="button" title="Alternar crescente/decrescente" onClick={() => set({ dir: filtros.dir === "desc" ? "asc" : "desc" })}>
+          {filtros.dir === "desc" ? "↓ Decrescente" : "↑ Crescente"}
+        </button>
+      </div>
+      <div>
+        {grupos.length ? (
+          grupos.map((g) => (g.o.equipamentos.length > 1 ? <Grupo key={g.o.id} {...g} /> : <Cartao key={g.o.id} o={g.o} e={g.itens[0].e} i={g.itens[0].i} />))
+        ) : (
+          <div className="card mudo">{db.ordens.length ? "Nenhuma OS corresponde à busca ou aos filtros." : "Nenhuma OS ainda. Use “+ Nova OS”, ou carregue os dados de exemplo na aba Backup."}</div>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,91 @@
+import { useEffect, useState } from "react";
+import { useApp } from "../AppContext.jsx";
+import { acharCliente, descEq, osParaAviso, textoAviso } from "../lib/regras.js";
+import { dias as diasTxt, iso } from "../lib/utils.js";
+
+// Aba "Avisos WhatsApp": lista OS paradas há 30+ dias. O sistema NÃO envia nada:
+// o usuário copia a mensagem, cola no WhatsApp e depois marca "Marquei como avisado".
+export default function Avisos() {
+  const { db, update, getDb, msg } = useApp();
+  const [modelo, setModelo] = useState(db.config.modeloAviso);
+  // se o modelo mudar por fora (importação, outra aba), atualiza o campo
+  useEffect(() => setModelo(db.config.modeloAviso), [db.config.modeloAviso]);
+
+  const lista = db.ordens
+    .map((o) => ({ o, a: osParaAviso(o) }))
+    .filter((x) => x.a)
+    .sort((x, y) => y.a.dias - x.a.dias);
+
+  function salvarModelo() {
+    const v = modelo.trim();
+    if (!v) return msg("A mensagem não pode ficar vazia.", true);
+    update((d) => {
+      d.config.modeloAviso = v;
+    });
+    msg("Mensagem salva.");
+  }
+
+  async function copiar(o, a) {
+    const t = textoAviso(getDb(), o, a.eq, a.dias);
+    try {
+      await navigator.clipboard.writeText(t);
+    } catch {
+      // plano B para navegadores que bloqueiam a área de transferência
+      const ta = document.createElement("textarea");
+      ta.value = t;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    msg(`Mensagem da OS nº ${o.numero} copiada. Cole no WhatsApp e envie.`);
+  }
+
+  function marcarAvisado(o) {
+    update((d) => {
+      d.ordens.find((x) => String(x.id) === String(o.id)).avisadoEm = iso();
+    });
+    msg(`OS nº ${o.numero} marcada como avisada. Ela sai da lista por 30 dias.`);
+  }
+
+  return (
+    <section id="vAvi">
+      <div className="card">
+        <label htmlFor="aviModelo">Mensagem padrão (use {"{cliente}, {aparelho}, {numero}, {dias}"})</label>
+        <textarea id="aviModelo" rows={4} maxLength={800} value={modelo} onChange={(e) => setModelo(e.target.value)} />
+        <div className="rodape">
+          <button type="button" className="pequeno" onClick={salvarModelo}>
+            Salvar mensagem
+          </button>
+        </div>
+      </div>
+      <p className="mudo">Copie a mensagem, cole no WhatsApp e envie. Depois clique em "Marquei como avisado": a OS sai da lista por 30 dias.</p>
+      {lista.length ? (
+        lista.map(({ o, a }) => {
+          const c = acharCliente(db, o.clienteId);
+          return (
+            <div className="card" key={o.id}>
+              <strong>OS nº {o.numero}</strong> · {c ? c.nome : "(cliente removido)"}
+              <div>
+                Telefone: <strong>{c && c.telefone ? c.telefone : "não cadastrado"}</strong>
+              </div>
+              <div className="mudo">
+                {descEq(a.eq)} · parado há {diasTxt(a.dias)}
+              </div>
+              <div className="rodape">
+                <button type="button" className="pequeno" onClick={() => copiar(o, a)}>
+                  Copiar mensagem
+                </button>
+                <button type="button" className="primario pequeno" onClick={() => marcarAvisado(o)}>
+                  Marquei como avisado
+                </button>
+              </div>
+            </div>
+          );
+        })
+      ) : (
+        <div className="card mudo">Nenhuma OS parada há 30 dias ou mais.</div>
+      )}
+    </section>
+  );
+}

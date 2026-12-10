@@ -1,0 +1,18 @@
+# Verifica o projeto em todo Pull Request: roda os testes e confere se o build funciona.
+name: Verificar PR
+
+on:
+  pull_request:
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci          # instala as dependências
+      - run: npm test        # testes das regras do sistema
+      - run: npm run build   # garante que o site compila

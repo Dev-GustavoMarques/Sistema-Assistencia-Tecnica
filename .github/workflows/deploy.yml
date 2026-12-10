@@ -1,0 +1,44 @@
+# Publica o site no GitHub Pages sempre que algo for enviado para a branch main.
+name: Publicar no GitHub Pages
+
+on:
+  push:
+    branches: [main]      # roda a cada push na main
+  workflow_dispatch:      # permite rodar manualmente pela aba Actions
+
+# Permissões mínimas que o deploy no Pages exige
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Evita dois deploys ao mesmo tempo
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4          # baixa o código do repositório
+      - uses: actions/setup-node@v4        # instala o Node.js
+        with:
+          node-version: 22
+          cache: npm                       # guarda as dependências para ficar mais rápido
+      - run: npm ci                        # instala as dependências do package-lock.json
+      - run: npm test                      # roda os testes; se falhar, o deploy para aqui
+      - run: npm run build                 # gera a pasta dist/ com o site pronto
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist                       # pasta que será publicada
+
+  deploy:
+    needs: build                           # só publica se o build deu certo
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4      # publica o conteúdo enviado no passo anterior

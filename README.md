@@ -2,7 +2,7 @@
 
 Sistema de **ordens de serviço (OS)** e **controle de estoque** para uma assistência técnica de videogames.
 Feito com **React + Vite**, funciona **100% no navegador** (sem servidor e sem banco de dados externo)
-e guarda tudo no próprio computador de quem usa. Pode ser publicado de graça no GitHub Pages.
+e guarda tudo no próprio computador de quem usa.
 
 ![Lista de ordens de serviço](docs/tela-lista-os.png)
 
@@ -50,8 +50,6 @@ Os dados ficam no **`localStorage` do navegador**, neste computador. Isso signif
 - **Limpar os dados do navegador apaga tudo.** Faça backups com frequência (aba **Backup**).
 - Cada endereço tem seus próprios dados. `localhost`, `127.0.0.1` e o endereço do GitHub Pages **não compartilham**
   informações. Para trocar de um para outro, exporte o backup e importe no novo.
-- O arquivo de backup é compatível com as versões anteriores do sistema (a versão de um arquivo só em HTML) e com o
-  formato antigo de estoque (lista de insumos).
 
 ## Leitor de controle
 

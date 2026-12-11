@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import Dialog from "./Dialog.jsx";
 import EquipForm from "./EquipForm.jsx";
+import GarantiaPDF from "./GarantiaPDF.jsx";
 import ImpressaoOS from "./impressao/ImpressaoOS.jsx";
 import { useApp } from "../AppContext.jsx";
-import { aplicarSalvarOS, acharCliente, acharOrdem, descEq, diasTotais, excluirOS, finalizarOS, reabrirOS, validarFinalizacao, valorFinal } from "../lib/regras.js";
+import { aplicarSalvarOS, acharCliente, acharOrdem, definirGarantias, descEq, diasTotais, excluirOS, finalizarOS, reabrirOS, validarFinalizacao, valorFinal } from "../lib/regras.js";
 import { equipSalvo, formDeOS, novoEquip, paraForm, totalDoFormulario } from "../lib/formOS.js";
 import { dias, digitos, fmtTel, iso, moeda, norm, same, telValido, uid } from "../lib/utils.js";
 
@@ -24,6 +25,7 @@ function Corpo({ osId, idx, onFechar, onReabrir }) {
   const [erro, setErro] = useState("");
   const [cliQ, setCliQ] = useState("");
   const [novoCli, setNovoCli] = useState(null); // null = escondido | { nome, tel }
+  const [garantiaPdf, setGarantiaPdf] = useState(null); // null | { osId, i, eids } enquanto a janela de garantia está aberta
   const lista = useRef(null);
 
   const os = form.id ? acharOrdem(db, form.id) : null;
@@ -127,8 +129,26 @@ function Corpo({ osId, idx, onFechar, onReabrir }) {
   function pdf(tipo, i) {
     const salva = fin ? os : salvar(false); // OS finalizada não é regravada; imprime como está
     if (!salva) return;
-    const c = acharCliente(getDb(), salva.clienteId);
-    imprimir(`OS-${salva.numero}-${tipo}${i != null ? "-eq" + (i + 1) : ""}-${(c?.nome || "cliente").replace(/\s+/g, "-")}`, <ImpressaoOS db={getDb()} o={salva} tipo={tipo} idx={i} />);
+    // no PDF de saída, escolhe-se a garantia dos equipamentos consertados antes de imprimir
+    const doPdf = i == null ? salva.equipamentos : [salva.equipamentos[i]];
+    const consertados = doPdf.filter((e) => e.status === "Consertado e retirado");
+    if (tipo === "saida" && consertados.length) return setGarantiaPdf({ osId: salva.id, i, eids: consertados.map((e) => e.eid) });
+    imprimirOS(salva.id, tipo, i);
+  }
+
+  function imprimirOS(osId, tipo, i) {
+    const o = acharOrdem(getDb(), osId);
+    const c = acharCliente(getDb(), o.clienteId);
+    imprimir(`OS-${o.numero}-${tipo}${i != null ? "-eq" + (i + 1) : ""}-${(c?.nome || "cliente").replace(/\s+/g, "-")}`, <ImpressaoOS db={getDb()} o={o} tipo={tipo} idx={i} />);
+  }
+
+  function confirmarGarantia(mapa) {
+    const g = garantiaPdf;
+    setGarantiaPdf(null);
+    update((d) => {
+      definirGarantias(d, g.osId, mapa);
+    });
+    imprimirOS(g.osId, "saida", g.i);
   }
 
   async function removerEquip(i) {
@@ -276,6 +296,7 @@ function Corpo({ osId, idx, onFechar, onReabrir }) {
         <button type="button" onClick={onFechar}>Fechar</button>
         {!fin && <button type="button" className="primario" onClick={() => salvar(true)}>Salvar</button>}
       </div>
+      <GarantiaPDF aberto={!!garantiaPdf} os={garantiaPdf ? acharOrdem(db, garantiaPdf.osId) : null} eids={garantiaPdf?.eids || []} onConfirmar={confirmarGarantia} onFechar={() => setGarantiaPdf(null)} />
     </div>
   );
 }

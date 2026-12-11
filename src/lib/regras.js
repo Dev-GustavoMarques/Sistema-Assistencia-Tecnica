@@ -1,7 +1,7 @@
 // Regras de negócio do sistema (puras: recebem o "db" e devolvem resultados).
 // Nada aqui mexe na tela; por isso é fácil testar (veja regras.test.js).
 
-import { STATUS, RETIRADOS, COR_STATUS } from "../constants.js";
+import { STATUS, RETIRADOS, COR_STATUS, GARANTIA_OPCOES } from "../constants.js";
 import { uid, iso, norm, same, diasEntre, parseMoeda, ptSort, deInput, dataBR } from "./utils.js";
 
 // ---------- buscas por id ----------
@@ -378,6 +378,21 @@ export function calcPeriodo(estoque, diasAtras) {
 export function dataSaida(o, e) {
   const h = e.historicoStatus.filter((x) => RETIRADOS.includes(x.status) && !x.nota).at(-1);
   return h ? h.em : o.finalizadaEm || e.statusAlteradoEm;
+}
+// Grava os dias de garantia escolhidos ao gerar o PDF de saída. mapa = { [eid]: dias | null }.
+// Só aceita os prazos da lista (ou null = sem garantia). Devolve quantos equipamentos mudaram.
+export function definirGarantias(db, osId, mapa) {
+  const o = acharOrdem(db, osId);
+  if (!o) return 0;
+  let n = 0;
+  o.equipamentos.forEach((e) => {
+    if (!(e.eid in mapa)) return;
+    const v = mapa[e.eid];
+    if (v !== null && !GARANTIA_OPCOES.includes(v)) return;
+    if (e.garantiaDias !== v) n++;
+    e.garantiaDias = v;
+  });
+  return n;
 }
 // texto de garantia (só para "Consertado e retirado" com garantia definida)
 export function garantiaInfo(o, e) {

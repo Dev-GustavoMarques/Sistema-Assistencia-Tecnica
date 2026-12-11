@@ -17,6 +17,7 @@ export const vazio = () => ({
     proximoVenda: 1,
     nomeLoja: "",
     cnpj: "",
+    condicoesEntrada: "", // uma condição por linha; fica só no navegador (não vai para o código público)
     lembretes: ["12:00", "17:00"],
     ultimoBackupEm: null,
     dispensados: [],
@@ -234,6 +235,7 @@ export function normalizar(d) {
     proximoVenda: Math.max(1, Math.floor(+c.proximoVenda || 1), ...v.vendas.map((x) => x.numero + 1)),
     nomeLoja: String(c.nomeLoja ?? ""),
     cnpj: fmtCnpj(c.cnpj),
+    condicoesEntrada: typeof c.condicoesEntrada === "string" ? c.condicoesEntrada.slice(0, 4000) : "",
     lembretes: l,
     ultimoBackupEm: c.ultimoBackupEm || null,
     dispensados: arr(c.dispensados),

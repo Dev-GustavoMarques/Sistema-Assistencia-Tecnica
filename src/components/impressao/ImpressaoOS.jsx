@@ -1,4 +1,4 @@
-import { CONDICOES_ENTRADA, RETIRADOS } from "../../constants.js";
+import { RETIRADOS } from "../../constants.js";
 import { acharCliente, dataSaida, totalProdutos, valorFinal } from "../../lib/regras.js";
 import { fmtDia, fmtHora, moeda, numOS, same } from "../../lib/utils.js";
 
@@ -70,6 +70,8 @@ function Texto({ titulo, texto }) {
 
 function ViaEntrada({ db, o, c, lista, interna, tecnicos, loja, cnpj }) {
   const situacao = unicos(lista.map((e) => e.status)).join(" / ");
+  // condições cadastradas em Cadastros (uma por linha); sem nenhuma, a seção não aparece
+  const condicoes = db.config.condicoesEntrada.split("\n").map((t) => t.trim()).filter(Boolean);
   return (
     <section className="cp-via">
       <Cabecalho loja={loja} cnpj={cnpj} />
@@ -81,10 +83,12 @@ function ViaEntrada({ db, o, c, lista, interna, tecnicos, loja, cnpj }) {
           <Texto titulo="Problema informado:" texto={e.relato} />
         </div>
       ))}
-      <div className="cp-sec">
-        <div className="cp-h">CONDIÇÕES DE SERVIÇOS:</div>
-        {CONDICOES_ENTRADA.map((t, i) => <div key={i}>{i + 1} - {t}</div>)}
-      </div>
+      {condicoes.length ? (
+        <div className="cp-sec">
+          <div className="cp-h">CONDIÇÕES DE SERVIÇOS:</div>
+          {condicoes.map((t, i) => <div key={i}>{i + 1} - {t}</div>)}
+        </div>
+      ) : null}
       <div className="cp-sec">
         <div className="cp-lin">
           <span>Data entrega/entrada: {fmtDia(o.abertaEm)} &nbsp; Hora: {fmtHora(o.abertaEm)}</span>

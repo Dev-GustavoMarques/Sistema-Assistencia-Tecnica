@@ -90,7 +90,7 @@ export function lerInteiro(v) {
 
 // ---------- documentos impressos ----------
 
-// "15094187000107" -> "15.094.187/0001-07" (aceita digitação parcial)
+// "11222333000181" -> "11.222.333/0001-81" (aceita digitação parcial)
 export function fmtCnpj(s) {
   const d = digitos(s).slice(0, 14);
   const p = [d.slice(0, 2), d.slice(2, 5), d.slice(5, 8), d.slice(8, 12), d.slice(12, 14)];

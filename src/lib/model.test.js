@@ -88,3 +88,11 @@ describe("CNPJ da loja", () => {
     expect(normalizar({ config: { cnpj: "11222333000181" } }).config.cnpj).toBe("11.222.333/0001-81");
   });
 });
+
+describe("condições do comprovante de entrada", () => {
+  it("começam vazias e são mantidas ao importar", () => {
+    expect(normalizar({}).config.condicoesEntrada).toBe("");
+    expect(normalizar({ config: { condicoesEntrada: "1\n2" } }).config.condicoesEntrada).toBe("1\n2");
+    expect(normalizar({ config: { condicoesEntrada: 5 } }).config.condicoesEntrada).toBe("");
+  });
+});

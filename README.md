@@ -18,12 +18,14 @@ e guarda tudo no próprio computador de quem usa.
 - **Baixa automática no estoque:** ao salvar uma OS, os insumos e produtos usados saem do estoque. Se a OS for editada
   ou excluída, a diferença volta (estorno), sempre registrada no histórico.
 - **Clientes e cadastros:** clientes com telefone, equipamentos, marcas, modelos e técnicos, além do nome e do
-  **CNPJ da loja**, que saem no cabeçalho dos comprovantes (ficam salvos no navegador, não no código).
+  **CNPJ da loja** e as **condições de serviço** do comprovante de entrada (uma por linha). Esses dados saem nos
+  comprovantes e ficam salvos no navegador, não no código; entram no backup.
 - **Relatórios:** OS que entraram e equipamentos que saíram por dia, semana, mês ou período, com valores por forma de
   pagamento e garantia. Histórico de movimentação do estoque por período.
 - **PDFs (impressão do navegador):** comprovante de entrada em duas vias na mesma folha (cliente e interna, com as
-  condições de serviço), comprovante de saída com termos de garantia, valores e data/hora de saída (da OS toda ou de um
-  equipamento), relatório de OS e relatório de estoque.
+  condições de serviço cadastradas), comprovante de saída com termos de garantia, valores e data/hora de saída (da OS
+  toda ou de um equipamento), relatório de OS e relatório de estoque. Ao gerar o PDF de saída, o sistema pergunta os
+  **dias de garantia** de cada equipamento consertado (30, 60, 90, 180 ou 365; padrão 90) e grava o prazo escolhido.
 - **Avisos de OS paradas:** lista as OS paradas há 30 dias ou mais e monta a mensagem para o cliente. Você copia e
   cola no WhatsApp; o sistema **não envia nada sozinho**.
 - **Anotações** livres e **ferramentas** (links úteis, como teste de controle).

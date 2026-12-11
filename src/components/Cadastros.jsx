@@ -17,6 +17,7 @@ export default function Cadastros() {
   const [mNome, setMNome] = useState("");
   const [loja, setLoja] = useState(db.config.nomeLoja);
   const [cnpj, setCnpj] = useState(db.config.cnpj);
+  const [cond, setCond] = useState(db.config.condicoesEntrada);
 
   // adiciona um item simples (equipamento, marca ou técnico) sem repetir nomes
   function addSimples(chave, texto, limpar, rotulo) {
@@ -145,6 +146,22 @@ export default function Cadastros() {
               d.config.cnpj = cnpj;
             });
             msg("CNPJ salvo.");
+          }}
+        />
+        <label htmlFor="condicoes">Condições de serviço do comprovante de entrada (uma por linha)</label>
+        <textarea
+          id="condicoes"
+          rows={7}
+          maxLength={4000}
+          placeholder="Cada linha vira um item numerado no comprovante. Se ficar vazio, a seção não aparece."
+          value={cond}
+          onChange={(e) => setCond(e.target.value)}
+          onBlur={() => {
+            if (cond === db.config.condicoesEntrada) return;
+            update((d) => {
+              d.config.condicoesEntrada = cond;
+            });
+            msg("Condições salvas.");
           }}
         />
       </div>

@@ -237,3 +237,26 @@ describe("insumos x produtos no estoque", () => {
     expect(ehProdutoNoEstoque({ categoria: "" })).toBe(false);
   });
 });
+
+import { GARANTIA_OPCOES } from "../constants.js";
+import { definirGarantias } from "./regras.js";
+
+describe("garantia escolhida no PDF de saída", () => {
+  it("oferece 30, 60, 90, 180 e 365 dias", () => {
+    expect(GARANTIA_OPCOES).toEqual([30, 60, 90, 180, 365]);
+  });
+  it("grava o prazo no equipamento, aceita sem garantia e ignora valores fora da lista", () => {
+    const d = vazio();
+    d.clientes.push({ id: 1, nome: "Maria", telefone: "(11) 98888-1111" });
+    aplicarSalvarOS(d, formNova([eqForm({ equipamento: "A", status: "Consertado e retirado", valorTxt: "100,00", pagamento: "Pix" }), eqForm({ equipamento: "B", status: "Consertado e retirado", valorTxt: "50,00", pagamento: "Pix" })]));
+    const o = d.ordens[0];
+    const [a, b] = o.equipamentos;
+    expect(a.garantiaDias).toBe(90);
+    expect(definirGarantias(d, o.id, { [a.eid]: 365, [b.eid]: null })).toBe(2);
+    expect(a.garantiaDias).toBe(365);
+    expect(b.garantiaDias).toBeNull();
+    expect(definirGarantias(d, o.id, { [a.eid]: 45 })).toBe(0); // 45 não está na lista
+    expect(a.garantiaDias).toBe(365);
+    expect(definirGarantias(d, 999, { x: 30 })).toBe(0); // OS que não existe
+  });
+});

@@ -54,7 +54,7 @@ Os dados ficam no **`localStorage` do navegador**, neste computador. Isso signif
 
 - Não há conta nem servidor: nada sai do computador.
 - **Limpar os dados do navegador apaga tudo.** Faça backups com frequência (aba **Backup**).
-- Cada endereço tem seus próprios dados. `localhost`, `127.0.0.1` e o endereço do GitHub Pages **não compartilham**
+- Cada endereço tem seus próprios dados. `localhost`, `127.0.0.1` e o endereço onde o sistema está publicado **não compartilham**
   informações. Para trocar de um para outro, exporte o backup e importe no novo.
 
 ## Leitor de controle
@@ -62,7 +62,7 @@ Os dados ficam no **`localStorage` do navegador**, neste computador. Isso signif
 O botão **Ler controle conectado** (dentro de cada equipamento) usa a API WebHID. Requisitos:
 
 - **Chrome ou Edge** no computador (Firefox e Safari não têm WebHID).
-- Site aberto por `https` (como no GitHub Pages) ou `http://localhost`.
+- Site aberto por `https` (como em qualquer hospedagem) ou `http://localhost`.
 - Controle ligado por **cabo USB**; o navegador pede permissão para o dispositivo.
 
 | Controle | Lê |

@@ -182,3 +182,28 @@ dialog.dlg-estreito { width: min(440px, calc(100vw - 24px)); }
 
 /* botões Dia / Semana / Mês / Personalizado (sempre em linha, também no computador) */
 .modos { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* ---- Nova OS: escolha do tipo e atalhos do Controle (classes com prefixo at-) ---- */
+dialog.at-tipo-dlg { width: min(560px, calc(100vw - 24px)); padding: 18px; }
+.at-tipos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.at-tipo { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; padding: 14px; min-height: 80px; }
+.at-tipo b { font-size: 18px; }
+.at-tipo span { font-size: 12px; color: var(--mudo); }
+.at-painel { margin-top: 10px; }
+.at-secao { background: var(--card2); border: 1px solid var(--borda); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+.at-secao > summary { cursor: pointer; font-weight: 700; }
+.at-grupo { margin-top: 8px; }
+.at-grupo-t { font-size: 12px; color: var(--mudo); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+.at-colunas { columns: 2; column-gap: 24px; }
+.at-colunas .at-grupo { break-inside: avoid; }
+.at-lista { display: flex; flex-direction: column; gap: 2px; }
+.at-linha { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.at-check { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 15px; color: var(--texto); cursor: pointer; }
+.at-check input { width: auto; min-height: 0; }
+.at-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.at-chip-grupo { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.at-chip { border-radius: 16px; padding: 4px 12px; min-height: 34px; }
+.at-chip.ativo, .at-modelos button.ativo { background: var(--azul); border-color: var(--azul); color: #fff; font-weight: 700; }
+.at-modelos { display: inline-flex; gap: 4px; }
+.at-modelos button { min-height: 28px; padding: 2px 8px; font-size: 13px; }
+@media (max-width:899px) { .at-colunas { columns: 1; } }

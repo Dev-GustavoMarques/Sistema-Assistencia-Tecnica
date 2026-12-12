@@ -5,23 +5,23 @@ import GarantiaPDF from "./GarantiaPDF.jsx";
 import ImpressaoOS from "./impressao/ImpressaoOS.jsx";
 import { useApp } from "../AppContext.jsx";
 import { aplicarSalvarOS, acharCliente, acharOrdem, definirGarantias, descEq, diasTotais, excluirOS, finalizarOS, reabrirOS, validarFinalizacao, valorFinal } from "../lib/regras.js";
-import { equipSalvo, formDeOS, novoEquip, paraForm, totalDoFormulario } from "../lib/formOS.js";
+import { equipDoTipo, equipSalvo, formDeOS, novoEquip, paraForm, totalDoFormulario } from "../lib/formOS.js";
 import { dias, digitos, fmtTel, iso, moeda, norm, same, telValido, uid } from "../lib/utils.js";
 
 // Janela da OS (nova ou existente). `osId` null = nova; `idx` = equipamento que deve abrir expandido.
 // `k` muda quando a mesma janela precisa recomeçar do zero (ex.: ao reabrir uma OS finalizada).
-export default function OSForm({ aberto, k, osId, idx, onFechar, onReabrir }) {
+export default function OSForm({ aberto, k, osId, idx, tipo, onFechar, onReabrir }) {
   return (
     <Dialog aberto={aberto} onFechar={onFechar}>
-      <Corpo key={k} osId={osId} idx={idx} onFechar={onFechar} onReabrir={onReabrir} />
+      <Corpo key={k} osId={osId} idx={idx} tipo={tipo} onFechar={onFechar} onReabrir={onReabrir} />
     </Dialog>
   );
 }
 
-function Corpo({ osId, idx, onFechar, onReabrir }) {
+function Corpo({ osId, idx, tipo, onFechar, onReabrir }) {
   const { db, update, getDb, msg, confirmar, imprimir } = useApp();
   // `form` guarda o que está na tela (textos dos campos). Só vai para o banco ao clicar em Salvar.
-  const [form, setForm] = useState(() => formDeOS(osId ? acharOrdem(getDb(), osId) : null, idx));
+  const [form, setForm] = useState(() => formDeOS(osId ? acharOrdem(getDb(), osId) : null, idx, tipo));
   const [erro, setErro] = useState("");
   const [cliQ, setCliQ] = useState("");
   const [novoCli, setNovoCli] = useState(null); // null = escondido | { nome, tel }
@@ -278,7 +278,7 @@ function Corpo({ osId, idx, onFechar, onReabrir }) {
         ))}
       </div>
       {!fin && (
-        <button type="button" className="pequeno" style={{ marginTop: 10 }} onClick={() => setForm((f) => ({ ...f, equips: [...f.equips, novoEquip()] }))}>
+        <button type="button" className="pequeno" style={{ marginTop: 10 }} onClick={() => setForm((f) => ({ ...f, equips: [...f.equips, f.equips[0]?.atalhos ? equipDoTipo("controle") : novoEquip()] }))}>
           + Adicionar outro equipamento
         </button>
       )}

@@ -37,6 +37,10 @@ e guarda tudo no próprio computador de quem usa.
 
 ## Como uma OS funciona
 
+0. Ao clicar em **+ Nova OS**, escolha o tipo: Console, **Controle**, Notebook, Desktop ou **Geral** (a OS completa de sempre).
+   No **Controle** há atalhos de **Defeitos** e **Diagnósticos**: cada opção marcada escreve uma frase pronta nos campos
+   "O que o cliente disse" e "Problema constatado" (e desmarcar remove só aquela frase). O analógico magnético pede
+   K-Silver ou TMR. As frases ficam em `src/data/frasesControle.js`, para editar.
 1. Cadastre o cliente (ou escolha um existente) e adicione os equipamentos que ele deixou, com os acessórios.
 2. O equipamento começa **Na bancada**. Conforme o serviço anda, o status muda:
    *Aguardando aprovação → Orçamento aprovado → Consertado* (ou *Não autorizado* / *Sem conserto*).
@@ -93,11 +97,13 @@ src/
   App.jsx             tela principal: menu, abas e janelas
   AppContext.jsx      estado global: banco de dados, mensagens, confirmação e impressão
   constants.js        status, formas de pagamento, cores, links
+  data/               frases editáveis dos atalhos (frasesControle.js)
   styles.css          estilos (tema escuro, layout do computador e do celular, impressão)
   lib/                regras do sistema, sem nada de tela (e com testes)
     model.js          estrutura dos dados, limpeza de dados importados, localStorage
     regras.js         regras de OS, estoque, vendas, relatórios e avisos
     formOS.js         ajuda do formulário da OS
+    atalhos.js        marcar/desmarcar atalhos e atualizar os textos da OS
     backup.js         exportar e importar
     exemplo.js        dados fictícios para testar
     leitorControle.js leitura de controles PlayStation (WebHID)

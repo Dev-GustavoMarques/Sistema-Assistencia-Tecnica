@@ -128,6 +128,7 @@ export function aplicarSalvarOS(db, form) {
       pagamento: f.pagamento,
       insumos: f.insumos.map((x) => ({ ...x })),
       produtos: f.produtos.map((x) => ({ ...x })),
+      ...(f.atalhos ? { atalhos: { ...f.atalhos, marcados: [...f.atalhos.marcados], modelos: { ...f.atalhos.modelos } } } : {}),
       status: f.status,
       statusAlteradoEm: velho ? velho.statusAlteradoEm : agora,
       historicoStatus: velho ? velho.historicoStatus.slice() : [{ status: f.status, em: agora }],

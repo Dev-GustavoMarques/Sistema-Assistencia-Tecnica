@@ -4,6 +4,8 @@ import { COR_STATUS, GARANTIA_OPCOES, PAGTO, STATUS } from "../constants.js";
 import { acharProduto, descEq, diasStatus, ehProdutoNoEstoque, nomeIns, nomeProd } from "../lib/regras.js";
 import { dias, fmtData, lerInteiro, moeda, ptSort, same } from "../lib/utils.js";
 import { lerControleConectado } from "../lib/leitorControle.js";
+import AtalhosControle from "./AtalhosControle.jsx";
+import { atalhosVazio } from "../lib/atalhos.js";
 
 // Bloco de UM equipamento dentro do formulário da OS.
 // Props:
@@ -145,6 +147,11 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
             <option value="">Sem técnico definido</option>
             {cat.tecnicos.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
           </Select>
+          {e.atalhos ? (
+            <AtalhosControle e={e} i={i} setEq={setEq} travado={fin} />
+          ) : (
+            !fin && <button type="button" className="pequeno" style={{ marginTop: 10 }} onClick={() => setEq(i, { atalhos: atalhosVazio() })}>Usar atalhos de Controle</button>
+          )}
           <label>O que o cliente disse</label>
           <textarea value={e.relato} onChange={(ev) => setEq(i, { relato: ev.target.value })} />
           <label>Problema constatado</label>

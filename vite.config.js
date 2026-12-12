@@ -2,8 +2,8 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 // base "./" faz os caminhos dos arquivos serem relativos.
-// Assim o site funciona em qualquer endereço do GitHub Pages
-// (ex.: https://usuario.github.io/nome-do-repositorio/) sem precisar configurar nada.
+// Assim o site funciona em qualquer endereço ou subpasta de uma hospedagem
+// (Vercel, Netlify etc.) sem precisar configurar nada.
 export default defineConfig({
   base: "./",
   plugins: [react()],

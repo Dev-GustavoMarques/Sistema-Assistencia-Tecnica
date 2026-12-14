@@ -32,6 +32,8 @@ e guarda tudo no próprio computador de quem usa.
 - **Leitor de controle PlayStation:** com um DualShock 4 ou DualSense ligado por USB, preenche número de série, cor,
   modelo da placa e endereço Bluetooth.
 - **Backup:** exporta e importa um arquivo JSON, com lembretes de horário para lembrar de fazer o backup.
+- **Janelas que não fecham sem querer:** a janela da OS (e todas as outras) só fecha pelo **✕** no canto ou pelos
+  botões dela. Clicar no fundo escuro ou apertar Esc não fecha, para não perder o que foi digitado.
 
 ![Relatórios](docs/tela-relatorios.png)
 

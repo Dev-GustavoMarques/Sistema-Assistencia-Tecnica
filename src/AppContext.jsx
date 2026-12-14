@@ -109,7 +109,7 @@ export function AppProvider({ children }) {
     <Ctx.Provider value={valor}>
       {children}
       <div id="print">{job?.conteudo}</div>
-      <Dialog aberto={!!conf} fecharFora={false} onFechar={() => conf && responder({ ok: false, marcado: false })}>
+      <Dialog aberto={!!conf} onFechar={() => conf && responder({ ok: false, marcado: false })}>
         {conf && <ConfirmarCorpo opts={conf.opts} onResponder={responder} />}
       </Dialog>
     </Ctx.Provider>

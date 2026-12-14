@@ -99,6 +99,15 @@ th { color:var(--mudo); font-weight:600; } .num { text-align:right; }
 
 dialog { background:var(--card); color:var(--texto); border:1px solid var(--borda); border-radius:10px; padding:0; width:min(640px, calc(100vw - 24px)); max-height:calc(100vh - 24px); }
 dialog::backdrop { background:rgba(0,0,0,.7); }
+/* quem rola é o conteúdo, não a janela: assim o X fica sempre no canto, mesmo com a OS rolada */
+dialog[open] { display:flex; flex-direction:column; overflow:hidden; }
+/* clicar no fundo escuro agora não fecha, mas dá foco à janela: sem o contorno branco nesse caso */
+dialog:focus-visible { outline:none; }
+.dlg-rolagem { overflow:auto; min-height:0; }
+.dlg-rolagem > h3:first-child, .dlg-rolagem > :first-child > h3:first-child { padding-right:32px; } /* título não fica embaixo do X */
+.dlg-x { position:absolute; top:8px; right:8px; width:32px; height:32px; min-height:0; padding:0; line-height:1;
+         background:transparent; border:1px solid transparent; border-radius:6px; color:var(--mudo); font-size:18px; cursor:pointer; }
+.dlg-x:hover, .dlg-x:focus-visible { background:var(--card2); border-color:var(--borda); color:var(--texto); }
 .dlg { padding:16px; } fieldset { border:0; padding:0; margin:0; min-width:0; }
 fieldset:disabled { opacity:.85; }
 .sel { background:var(--card2); border:1px solid var(--borda); border-radius:6px; padding:8px 10px; }

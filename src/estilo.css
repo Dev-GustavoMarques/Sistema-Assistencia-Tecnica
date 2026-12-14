@@ -12,6 +12,12 @@ dialog[open] { animation: dlg-entra .24s var(--ease); box-shadow: 0 24px 60px rg
 dialog[open]::backdrop { animation: fundo-entra .24s ease-out; }
 @keyframes dlg-entra { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes fundo-entra { from { opacity: 0; } to { opacity: 1; } }
+/* saída: a janela encolhe e some, o fundo desfocado clareia junto. O tempo bate com DURACAO_FECHAR em Dialog.jsx.
+   pointer-events: none evita um segundo clique (ex.: Salvar duas vezes) enquanto a janela some. */
+dialog[open].dlg-fechando { animation: dlg-sai .18s ease-in forwards; pointer-events: none; }
+dialog[open].dlg-fechando::backdrop { animation: fundo-sai .18s ease-in forwards; }
+@keyframes dlg-sai { to { opacity: 0; transform: translateY(10px) scale(.96); } }
+@keyframes fundo-sai { to { opacity: 0; } }
 
 /* ---------- troca de aba: o conteúdo aparece deslizando ---------- */
 .app > section { animation: aparece .28s var(--ease); }

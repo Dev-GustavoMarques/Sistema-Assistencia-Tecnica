@@ -99,6 +99,15 @@ th { color:var(--mudo); font-weight:600; } .num { text-align:right; }
 
 dialog { background:var(--card); color:var(--texto); border:1px solid var(--borda); border-radius:10px; padding:0; width:min(640px, calc(100vw - 24px)); max-height:calc(100vh - 24px); }
 dialog::backdrop { background:rgba(0,0,0,.7); }
+/* quem rola é o conteúdo, não a janela: assim o X fica sempre no canto, mesmo com a OS rolada */
+dialog[open] { display:flex; flex-direction:column; overflow:hidden; }
+/* clicar no fundo escuro agora não fecha, mas dá foco à janela: sem o contorno branco nesse caso */
+dialog:focus-visible { outline:none; }
+.dlg-rolagem { overflow:auto; min-height:0; }
+.dlg-rolagem > h3:first-child, .dlg-rolagem > :first-child > h3:first-child { padding-right:32px; } /* título não fica embaixo do X */
+.dlg-x { position:absolute; top:8px; right:8px; width:32px; height:32px; min-height:0; padding:0; line-height:1;
+         background:transparent; border:1px solid transparent; border-radius:6px; color:var(--mudo); font-size:18px; cursor:pointer; }
+.dlg-x:hover, .dlg-x:focus-visible { background:var(--card2); border-color:var(--borda); color:var(--texto); }
 .dlg { padding:16px; } fieldset { border:0; padding:0; margin:0; min-width:0; }
 fieldset:disabled { opacity:.85; }
 .sel { background:var(--card2); border:1px solid var(--borda); border-radius:6px; padding:8px 10px; }
@@ -174,7 +183,7 @@ fieldset:disabled { opacity:.85; }
   .abas button.ativo { box-shadow:inset 3px 0 0 #fff; }
   .acoes-side { display:flex; flex-direction:column; gap:8px; }
   #btnNovaOS { display:none; } /* no computador o botão vive na sidebar (.acoes-side), não no topo */
-  #vOS, #vCli, #vCad, #vEst, #vVen, #vAnot, #vAvi, #vRel, #vBkp { grid-column:2; grid-row:4; min-width:0; }
+  #vOS, #vCli, #vCad, #vCfg, #vEst, #vVen, #vAnot, #vAvi, #vRel, #vBkp { grid-column:2; grid-row:4; min-width:0; }
 }
 
 /* janelas estreitas (movimentar e editar item do estoque) */
@@ -182,3 +191,28 @@ dialog.dlg-estreito { width: min(440px, calc(100vw - 24px)); }
 
 /* botões Dia / Semana / Mês / Personalizado (sempre em linha, também no computador) */
 .modos { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* ---- Nova OS: escolha do tipo e atalhos do Controle (classes com prefixo at-) ---- */
+dialog.at-tipo-dlg { width: min(560px, calc(100vw - 24px)); padding: 18px; }
+.at-tipos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.at-tipo { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; padding: 14px; min-height: 80px; }
+.at-tipo b { font-size: 18px; }
+.at-tipo span { font-size: 12px; color: var(--mudo); }
+.at-painel { margin-top: 10px; }
+.at-secao { background: var(--card2); border: 1px solid var(--borda); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+.at-secao > summary { cursor: pointer; font-weight: 700; }
+.at-grupo { margin-top: 8px; }
+.at-grupo-t { font-size: 12px; color: var(--mudo); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+.at-colunas { columns: 2; column-gap: 24px; }
+.at-colunas .at-grupo { break-inside: avoid; }
+.at-lista { display: flex; flex-direction: column; gap: 2px; }
+.at-linha { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.at-check { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 15px; color: var(--texto); cursor: pointer; }
+.at-check input { width: auto; min-height: 0; }
+.at-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.at-chip-grupo { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.at-chip { border-radius: 16px; padding: 4px 12px; min-height: 34px; }
+.at-chip.ativo, .at-modelos button.ativo { background: var(--azul); border-color: var(--azul); color: #fff; font-weight: 700; }
+.at-modelos { display: inline-flex; gap: 4px; }
+.at-modelos button { min-height: 28px; padding: 2px 8px; font-size: 13px; }
+@media (max-width:899px) { .at-colunas { columns: 1; } }

@@ -53,4 +53,5 @@ export const TITULOS = {
   anotacoes: "Anotações",
   relatorios: "Relatórios de OS",
   backup: "Backup",
+  configuracoes: "Configurações",
 };

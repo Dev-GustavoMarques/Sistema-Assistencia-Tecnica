@@ -2,6 +2,7 @@
 
 import { KEY, KEY_ANTIGA, STATUS, GARANTIA_OPCOES, PAGTO, MODELO_AVISO } from "../constants.js";
 import { uid, iso, norm, fmtTel, fmtCnpj, inteiro } from "./utils.js";
+import { sanitizarAtalhos } from "./atalhos.js";
 
 // Banco vazio (estado inicial de um sistema novo)
 export const vazio = () => ({
@@ -173,6 +174,7 @@ export function migrarOS(o) {
     const gd = novo ? e.garantiaDias : undefined,
       garantiaDias = gd === null ? null : GARANTIA_OPCOES.includes(gd) ? gd : 90;
     const pgto = t(novo ? e.pagamento : i === 0 ? pagamento : "");
+    const atalhos = sanitizarAtalhos(novo ? e.atalhos : null);
     return {
       eid: e.eid ?? uid(),
       equipamento: t(e.equipamento),
@@ -193,6 +195,7 @@ export function migrarOS(o) {
       pagamento: PAGTO.includes(pgto) ? pgto : "",
       insumos: sanitizarInsumosOS(novo ? e.insumos : i === 0 ? insumos : []),
       produtos: sanitizarProdutosOS(novo ? e.produtos : []),
+      ...(atalhos ? { atalhos } : {}),
       status: st,
       statusAlteradoEm: (novo ? e.statusAlteradoEm : stEm) || base,
       historicoStatus: arr(novo ? e.historicoStatus : i === 0 ? historicoStatus : []),

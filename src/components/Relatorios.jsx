@@ -47,7 +47,7 @@ export default function Relatorios() {
           return (
             <div className="rel-item" key={o.id}>
               <div className="l1"><span className="mudo">{fmtData(o.abertaEm)}</span><strong>OS {o.numero}</strong><span>{c ? c.nome : "(cliente removido)"}</span></div>
-              <div className="mudo">{o.equipamentos.map(descEq).join(" + ")}</div>
+              <div className="mudo">{o.equipamentos.map((e) => descEq(e) + (e.pagamento ? ` (${e.pagamento})` : "")).join(" + ")}</div>
             </div>
           );
         }) : <div className="mudo">Nenhuma OS entrou neste período.</div>}
@@ -63,7 +63,7 @@ export default function Relatorios() {
                 <span className="val">{moeda(valorFinal(e))}</span>
               </div>
               <div className="mudo">
-                {descEq(e)} · {e.status}{e.pagamento ? " · " + e.pagamento : ""}
+                {descEq(e)} · {e.status} · Pagamento: {e.pagamento || "—"}
                 {e.status === "Consertado e retirado" ? (e.pago ? " · pago" : <> · <strong>pendente</strong></>) : ""}
                 {garantiaInfo(o, e)}
               </div>

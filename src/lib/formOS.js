@@ -3,6 +3,7 @@
 import { STATUS } from "../constants.js";
 import { uid, maskMoeda, parseMoeda, same } from "./utils.js";
 import { totalProdutos } from "./regras.js";
+import { atalhosVazio } from "./atalhos.js";
 
 // Equipamento em branco (formato do formulário: valores em texto)
 export const novoEquip = () => ({
@@ -29,6 +30,14 @@ export const novoEquip = () => ({
   status: STATUS[0],
 });
 
+// Equipamento em branco já ajustado ao tipo escolhido (Controle também ganha os atalhos)
+export function equipDoTipo(tipo) {
+  const e = novoEquip();
+  if (NOME_POR_TIPO[tipo]) e.equipamento = NOME_POR_TIPO[tipo];
+  if (tipo === "controle") e.atalhos = atalhosVazio();
+  return e;
+}
+
 // Equipamento salvo -> formato do formulário
 export const paraForm = (e) => ({
   ...e,
@@ -39,15 +48,20 @@ export const paraForm = (e) => ({
   garantiaDias: e.garantiaDias === undefined ? 90 : e.garantiaDias,
   insumos: e.insumos.map((x) => ({ ...x })),
   produtos: (e.produtos || []).map((x) => ({ ...x })),
+  ...(e.atalhos ? { atalhos: { ...e.atalhos, marcados: [...e.atalhos.marcados], modelos: { ...e.atalhos.modelos } } } : {}),
 });
 
-// Estado inicial do formulário. o = OS existente (ou null para nova); idx = equipamento a deixar aberto
-export function formDeOS(o, idx) {
+// Nome do equipamento que já vem preenchido em cada tipo de OS nova ("geral" não preenche nada)
+const NOME_POR_TIPO = { controle: "Controle", console: "Console", notebook: "Notebook", desktop: "Desktop" };
+
+// Estado inicial do formulário. o = OS existente (ou null para nova); idx = equipamento a deixar aberto;
+// tipo = tipo escolhido na tela "Nova OS" (só vale para OS nova)
+export function formDeOS(o, idx, tipo) {
   return {
     id: o ? o.id : null,
     clienteId: o ? o.clienteId : null,
     acessorios: o?.acessorios ?? "",
-    equips: o ? o.equipamentos.map((e, k) => ({ ...paraForm(e), aberto: o.equipamentos.length === 1 || k === idx })) : [novoEquip()],
+    equips: o ? o.equipamentos.map((e, k) => ({ ...paraForm(e), aberto: o.equipamentos.length === 1 || k === idx })) : [equipDoTipo(tipo)],
     fin: !!(o && o.finalizada),
   };
 }

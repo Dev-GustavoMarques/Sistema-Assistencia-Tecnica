@@ -17,11 +17,11 @@ e guarda tudo no próprio computador de quem usa.
 - **Produtos para revenda:** itens com preço de venda, vendidos junto do serviço (dentro da OS) ou em **vendas avulsas**.
 - **Baixa automática no estoque:** ao salvar uma OS, os insumos e produtos usados saem do estoque. Se a OS for editada
   ou excluída, a diferença volta (estorno), sempre registrada no histórico.
-- **Clientes e cadastros:** clientes com telefone, equipamentos, marcas, modelos e técnicos, além do nome e do
-  **CNPJ da loja** e as **condições de serviço** do comprovante de entrada (uma por linha). Esses dados saem nos
+- **Clientes e cadastros:** clientes com telefone, equipamentos, marcas e modelos. Na aba **Configurações** ficam os
+  técnicos, o nome e o **CNPJ da loja** e as **condições de serviço** do comprovante de entrada (uma por linha). Esses dados saem nos
   comprovantes e ficam salvos no navegador, não no código; entram no backup.
 - **Relatórios:** OS que entraram e equipamentos que saíram por dia, semana, mês ou período, com valores por forma de
-  pagamento e garantia. Histórico de movimentação do estoque por período.
+  pagamento e garantia. A forma de pagamento aparece ao lado de cada equipamento, na tela e no PDF. Histórico de movimentação do estoque por período.
 - **PDFs (impressão do navegador):** comprovante de entrada em duas vias na mesma folha (cliente e interna, com as
   condições de serviço cadastradas), comprovante de saída com termos de garantia, valores e data/hora de saída (da OS
   toda ou de um equipamento), relatório de OS e relatório de estoque. Ao gerar o PDF de saída, o sistema pergunta os
@@ -32,11 +32,17 @@ e guarda tudo no próprio computador de quem usa.
 - **Leitor de controle PlayStation:** com um DualShock 4 ou DualSense ligado por USB, preenche número de série, cor,
   modelo da placa e endereço Bluetooth.
 - **Backup:** exporta e importa um arquivo JSON, com lembretes de horário para lembrar de fazer o backup.
+- **Janelas que não fecham sem querer:** a janela da OS (e todas as outras) só fecha pelo **✕** no canto ou pelos
+  botões dela. Clicar no fundo escuro ou apertar Esc não fecha, para não perder o que foi digitado.
 
 ![Relatórios](docs/tela-relatorios.png)
 
 ## Como uma OS funciona
 
+0. Ao clicar em **+ Nova OS**, escolha o tipo: Console, **Controle**, Notebook, Desktop ou **Geral** (a OS completa de sempre).
+   No **Controle** há atalhos de **Defeitos** e **Diagnósticos**: cada opção marcada escreve uma frase pronta nos campos
+   "O que o cliente disse" e "Problema constatado" (e desmarcar remove só aquela frase). O analógico magnético pede
+   K-Silver ou TMR. As frases ficam em `src/data/frasesControle.js`, para editar.
 1. Cadastre o cliente (ou escolha um existente) e adicione os equipamentos que ele deixou, com os acessórios.
 2. O equipamento começa **Na bancada**. Conforme o serviço anda, o status muda:
    *Aguardando aprovação → Orçamento aprovado → Consertado* (ou *Não autorizado* / *Sem conserto*).
@@ -93,11 +99,14 @@ src/
   App.jsx             tela principal: menu, abas e janelas
   AppContext.jsx      estado global: banco de dados, mensagens, confirmação e impressão
   constants.js        status, formas de pagamento, cores, links
+  data/               frases editáveis dos atalhos (frasesControle.js)
+  estilo.css          animações, hover, fundo desfocado das janelas, ícones das abas e avisos animados
   styles.css          estilos (tema escuro, layout do computador e do celular, impressão)
   lib/                regras do sistema, sem nada de tela (e com testes)
     model.js          estrutura dos dados, limpeza de dados importados, localStorage
     regras.js         regras de OS, estoque, vendas, relatórios e avisos
     formOS.js         ajuda do formulário da OS
+    atalhos.js        marcar/desmarcar atalhos e atualizar os textos da OS
     backup.js         exportar e importar
     exemplo.js        dados fictícios para testar
     leitorControle.js leitura de controles PlayStation (WebHID)

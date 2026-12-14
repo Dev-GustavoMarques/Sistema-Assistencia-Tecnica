@@ -10,7 +10,7 @@ React 19 + Vite, testes com Vitest, dados no localStorage do navegador, publicad
 - Antes de qualquer `commit`, `push` ou abertura de PR, **avise e espere o OK explícito** do usuário.
 - PR e commit não mencionam `GUIA-DO-CODIGO.md` nem `ROADMAP.md`: são arquivos só locais (estão em `.git/info/exclude`).
 - Commits e PRs terminam com as linhas de atribuição que a sessão indicar.
-- Não abra PR de uma branch enquanto o usuário não pedir. Ele quer juntar um conjunto de funções antes de publicar.
+- Não abra PR enquanto o usuário não pedir. Quando pedir, o PR é de cada alteração pronta: não é preciso juntar várias funções antes de publicar.
 
 ## Documentação a cada alteração
 - Atualize o `README.md` (o que o sistema faz, para quem usa) e o `GUIA-DO-CODIGO.md` (como o código é organizado).
@@ -22,7 +22,7 @@ React 19 + Vite, testes com Vitest, dados no localStorage do navegador, publicad
 - Antes de entregar: `npm test` e `npm run build`, e teste no navegador em desktop e em celular, conferindo erros no console.
 
 ## Visual
-- Estilização e mudanças visuais ficam só na branch local até o usuário pedir PR.
+- Estilização e mudanças visuais seguem a mesma regra de PR das demais: só quando o usuário pedir.
 - Mudanças funcionais vão em branch separada da estilização.
 - As cores do sistema são variáveis em `src/styles.css` (`:root`). Não trocar a paleta sem pedido: isso é uma etapa futura.
 - Em exemplos de design, priorizar modo escuro. Nada de fundo branco.

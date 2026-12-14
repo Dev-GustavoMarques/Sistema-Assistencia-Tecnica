@@ -1,0 +1,108 @@
+/* ============================================================================
+   Estilização: animações, hover, fundo desfocado, abas com ícones e avisos animados.
+   Carregado depois de styles.css, então estas regras refinam as de lá.
+   (As cores do sistema continuam nas variáveis de styles.css; a troca de paleta fica para depois.)
+   ============================================================================ */
+
+:root { --azul-claro: #8db4ff; --ease: cubic-bezier(.2,.8,.2,1); }
+
+/* ---------- janelas sobrepostas: fundo desfocado + entrada suave ---------- */
+dialog::backdrop { background: rgba(8, 10, 14, .55); backdrop-filter: blur(8px) saturate(.9); -webkit-backdrop-filter: blur(8px) saturate(.9); }
+dialog[open] { animation: dlg-entra .24s var(--ease); box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
+dialog[open]::backdrop { animation: fundo-entra .24s ease-out; }
+@keyframes dlg-entra { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes fundo-entra { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- troca de aba: o conteúdo aparece deslizando ---------- */
+.app > section { animation: aparece .28s var(--ease); }
+@keyframes aparece { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ---------- botões e campos ---------- */
+button, input, select, textarea { transition: background-color .15s, border-color .15s, box-shadow .15s, transform .12s var(--ease), filter .15s; }
+button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, .35); }
+button:active:not(:disabled) { transform: translateY(0) scale(.97); box-shadow: none; }
+button:disabled { cursor: not-allowed; opacity: .55; }
+button.primario:hover:not(:disabled) { filter: brightness(1.12); box-shadow: 0 4px 16px rgba(79, 140, 255, .45); }
+button.perigo:hover:not(:disabled) { background: var(--vermelho-bg); border-color: var(--vermelho); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--azul); box-shadow: 0 0 0 3px rgba(79, 140, 255, .28); }
+button:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+
+/* ---------- cartões e linhas ---------- */
+.os { transition: transform .15s var(--ease), box-shadow .15s, border-color .15s, background-color .15s; }
+.os:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(0, 0, 0, .4); background: var(--card2); }
+.card { transition: border-color .2s; } .card:hover { border-color: #3a4450; }
+.lista-item { transition: background-color .15s, padding .15s; border-radius: 6px; }
+.lista-item:hover { background: rgba(255, 255, 255, .03); padding-left: 6px; padding-right: 6px; }
+tbody tr { transition: background-color .15s; } tbody tr:hover { background: rgba(255, 255, 255, .03); }
+.tile { transition: transform .15s var(--ease), border-color .15s; } .tile:hover { transform: translateY(-2px); border-color: var(--azul); }
+.res button:hover:not(:disabled) { transform: translateX(3px); }
+.sel { animation: aparece .25s var(--ease); }
+details > summary { transition: color .15s; } details > summary:hover { color: var(--azul-claro); }
+
+/* ---------- escolha do tipo de OS e atalhos do Controle ---------- */
+.at-tipo { transition: transform .18s var(--ease), border-color .18s, box-shadow .18s, background-color .18s; animation: aparece .3s var(--ease) backwards; }
+.at-tipo:nth-child(2) { animation-delay: .04s; } .at-tipo:nth-child(3) { animation-delay: .08s; }
+.at-tipo:nth-child(4) { animation-delay: .12s; } .at-tipo:nth-child(5) { animation-delay: .16s; }
+.at-tipo:hover { transform: translateY(-3px) scale(1.02); border-color: var(--azul); box-shadow: 0 10px 24px rgba(79, 140, 255, .22); background: #222a36; }
+.at-chip { transition: transform .12s var(--ease), background-color .15s, border-color .15s; }
+.at-chip.ativo { animation: pop .22s var(--ease); }
+.at-check { padding: 2px 6px; margin-left: -6px; border-radius: 6px; transition: background-color .15s; }
+.at-check:hover { background: rgba(79, 140, 255, .12); }
+.at-modelos { animation: aparece .2s var(--ease); }
+@keyframes pop { 0% { transform: scale(.92); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+
+/* ---------- abas com ícones ---------- */
+.icone { flex: none; }
+.abas button { position: relative; display: flex; align-items: center; gap: 10px; }
+.abas button .icone { transition: transform .2s var(--ease); }
+.abas button:hover .icone { transform: scale(1.15) rotate(-4deg); }
+.abas button.ativo .icone { transform: scale(1.05); }
+.aba-n { margin-left: auto; min-width: 20px; padding: 0 6px; font-size: 12px; line-height: 20px; text-align: center; border-radius: 10px; background: rgba(255, 255, 255, .12); }
+.abas button.ativo .aba-n { background: rgba(0, 0, 0, .25); }
+.abas button.ativo { box-shadow: 0 4px 14px rgba(79, 140, 255, .35); }
+@media (min-width: 900px) {
+  .abas button { padding-left: 12px; }
+  .abas button { transition: transform .15s var(--ease), padding .15s, background-color .15s, border-color .15s; }
+  .abas button:hover:not(.ativo) { transform: translateX(3px); }
+  .abas button.ativo { box-shadow: inset 3px 0 0 var(--azul-claro), 0 4px 14px rgba(79, 140, 255, .3); }
+}
+/* celular: só o ícone; a aba ativa mostra também o nome */
+@media (max-width: 899px) {
+  .abas { gap: 6px; }
+  .abas button { padding: 8px 11px; min-height: 42px; }
+  .abas button:not(.ativo) .aba-t { display: none; }
+  .abas button.ativo .aba-t { animation: aparece .2s var(--ease); font-size: 14px; }
+  .aba-n { position: absolute; top: -6px; right: -4px; min-width: 18px; line-height: 18px; padding: 0 5px; font-size: 11px; background: var(--card2); border: 1px solid var(--borda); }
+  .abas button.ativo .aba-n { position: static; background: rgba(0, 0, 0, .25); border: 0; }
+}
+
+/* ---------- aviso flutuante (✓ de sucesso / ✕ de erro, com animação) ---------- */
+#msg { min-height: 0; margin: 0; }
+.aviso-flutuante { position: fixed; z-index: 50; top: 16px; left: 50%; display: flex; align-items: center; gap: 10px; max-width: min(560px, calc(100vw - 24px));
+  padding: 10px 16px; border-radius: 12px; font-weight: 600; background: var(--card2); border: 1px solid var(--borda); box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+  transform: translateX(-50%); animation: aviso-entra .35s var(--ease); }
+.ok-av { border-color: rgba(62, 207, 142, .55); color: var(--verde); }
+.erro-av { border-color: rgba(255, 107, 107, .6); color: var(--vermelho); animation: aviso-entra .35s var(--ease), tremer .45s .3s; }
+.ok-av:not(:hover) { animation: aviso-entra .35s var(--ease), aviso-sai .4s 5.5s forwards; }
+.aviso-icone { flex: none; stroke: currentColor; }
+.aviso-circ { stroke-dasharray: 63; stroke-dashoffset: 63; animation: desenha .5s .1s ease-out forwards; }
+.aviso-tr { stroke-dasharray: 20; stroke-dashoffset: 20; animation: desenha .35s .45s ease-out forwards; }
+@keyframes desenha { to { stroke-dashoffset: 0; } }
+@keyframes aviso-entra { from { opacity: 0; transform: translate(-50%, -18px) scale(.95); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes aviso-sai { to { opacity: 0; transform: translate(-50%, -12px); } }
+@keyframes tremer { 0%, 100% { translate: 0; } 20% { translate: -6px; } 40% { translate: 6px; } 60% { translate: -4px; } 80% { translate: 3px; } }
+
+/* ---------- campos: X vermelho quando falta algo, ✓ verde quando deu certo ---------- */
+.invalido { border-color: var(--vermelho) !important; animation: tremer .4s; padding-right: 38px !important;
+  background-repeat: no-repeat; background-position: right 11px center; background-size: 18px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff6b6b' stroke-width='3' stroke-linecap='round'><path d='M6 6l12 12M18 6L6 18'/></svg>"); }
+.ok-campo { animation: ok-pisca 1.5s ease-out; padding-right: 38px !important;
+  background-repeat: no-repeat; background-position: right 11px center; background-size: 18px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233ecf8e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M20 6L9 17l-5-5'/></svg>"); }
+@keyframes ok-pisca { 0% { border-color: var(--verde); box-shadow: 0 0 0 0 rgba(62, 207, 142, .6); } 40% { box-shadow: 0 0 0 6px rgba(62, 207, 142, 0); } 100% { border-color: var(--borda); } }
+.erro:not(:empty) { animation: aparece .25s var(--ease), tremer .4s; }
+
+/* ---------- quem prefere menos movimento no sistema operacional ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+}

@@ -174,7 +174,7 @@ fieldset:disabled { opacity:.85; }
   .abas button.ativo { box-shadow:inset 3px 0 0 #fff; }
   .acoes-side { display:flex; flex-direction:column; gap:8px; }
   #btnNovaOS { display:none; } /* no computador o botão vive na sidebar (.acoes-side), não no topo */
-  #vOS, #vCli, #vCad, #vEst, #vVen, #vAnot, #vAvi, #vRel, #vBkp { grid-column:2; grid-row:4; min-width:0; }
+  #vOS, #vCli, #vCad, #vCfg, #vEst, #vVen, #vAnot, #vAvi, #vRel, #vBkp { grid-column:2; grid-row:4; min-width:0; }
 }
 
 /* janelas estreitas (movimentar e editar item do estoque) */

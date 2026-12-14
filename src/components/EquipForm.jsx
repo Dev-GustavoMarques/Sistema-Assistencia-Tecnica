@@ -159,8 +159,8 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
           <label>Serviço realizado</label>
           <textarea value={e.servico} onChange={(ev) => setEq(i, { servico: ev.target.value })} />
           <div className="grid3">
-            <div><label>Valor do serviço (R$)</label><CampoMoeda value={e.valorTxt} onChange={(v) => setEq(i, { valorTxt: v })} /></div>
-            <div><label>Desconto (R$)</label><CampoMoeda value={e.descontoTxt} onChange={(v) => setEq(i, { descontoTxt: v })} /></div>
+            <div><label>Valor do serviço (R$)</label><CampoMoeda id={`eq${e.eid}-valor`} value={e.valorTxt} onChange={(v) => setEq(i, { valorTxt: v })} /></div>
+            <div><label>Desconto (R$)</label><CampoMoeda id={`eq${e.eid}-desconto`} value={e.descontoTxt} onChange={(v) => setEq(i, { descontoTxt: v })} /></div>
             <div>
               <label>Método de pagamento</label>
               <Select value={e.pagamento} onChange={(ev) => setEq(i, { pagamento: ev.target.value })}>

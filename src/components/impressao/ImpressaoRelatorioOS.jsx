@@ -27,7 +27,7 @@ export default function ImpressaoRelatorioOS({ db, rot, r }) {
           <tbody>
             {r.entradas.map((o) => (
               <tr key={o.id}>
-                <td>{fmtData(o.abertaEm)}</td><td>OS {o.numero}</td><td>{acharCliente(db, o.clienteId)?.nome}</td><td>{o.equipamentos.map(descEq).join(" + ")}</td>
+                <td>{fmtData(o.abertaEm)}</td><td>OS {o.numero}</td><td>{acharCliente(db, o.clienteId)?.nome}</td><td>{o.equipamentos.map((e) => descEq(e) + (e.pagamento ? ` (${e.pagamento})` : "")).join(" + ")}</td>
               </tr>
             ))}
           </tbody>
@@ -40,7 +40,7 @@ export default function ImpressaoRelatorioOS({ db, rot, r }) {
             {r.saidas.map(({ o, e, i, t }) => (
               <tr key={o.id + "-" + e.eid}>
                 <td>{fmtData(new Date(t).toISOString())}</td><td>{rotEq(o, i)}</td><td>{acharCliente(db, o.clienteId)?.nome}</td>
-                <td>{descEq(e)}</td><td>{e.status}</td><td style={{ textAlign: "right" }}>{moeda(valorFinal(e))}</td>
+                <td>{descEq(e)}</td><td>{e.status}</td><td>{e.pagamento || "—"}</td><td style={{ textAlign: "right" }}>{moeda(valorFinal(e))}</td>
               </tr>
             ))}
           </tbody>

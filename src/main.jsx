@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import "./styles.css";
+import "./estilo.css";
 import { AppProvider } from "./AppContext.jsx";
 import App from "./App.jsx";
 

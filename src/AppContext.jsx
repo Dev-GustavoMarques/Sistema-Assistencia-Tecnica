@@ -21,7 +21,7 @@ export function AppProvider({ children }) {
 
   // Mostra uma mensagem no topo. Mensagens normais somem em 6 s; erros ficam.
   const msg = useCallback((texto, erro = false) => {
-    setToast({ texto, erro });
+    setToast({ texto, erro, n: Date.now() });
     clearTimeout(timer.current);
     if (texto && !erro) timer.current = setTimeout(() => setToast({ texto: "", erro: false }), 6000);
   }, []);

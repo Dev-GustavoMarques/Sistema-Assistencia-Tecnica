@@ -17,11 +17,11 @@ e guarda tudo no próprio computador de quem usa.
 - **Produtos para revenda:** itens com preço de venda, vendidos junto do serviço (dentro da OS) ou em **vendas avulsas**.
 - **Baixa automática no estoque:** ao salvar uma OS, os insumos e produtos usados saem do estoque. Se a OS for editada
   ou excluída, a diferença volta (estorno), sempre registrada no histórico.
-- **Clientes e cadastros:** clientes com telefone, equipamentos, marcas, modelos e técnicos, além do nome e do
-  **CNPJ da loja** e as **condições de serviço** do comprovante de entrada (uma por linha). Esses dados saem nos
+- **Clientes e cadastros:** clientes com telefone, equipamentos, marcas e modelos. Na aba **Configurações** ficam os
+  técnicos, o nome e o **CNPJ da loja** e as **condições de serviço** do comprovante de entrada (uma por linha). Esses dados saem nos
   comprovantes e ficam salvos no navegador, não no código; entram no backup.
 - **Relatórios:** OS que entraram e equipamentos que saíram por dia, semana, mês ou período, com valores por forma de
-  pagamento e garantia. Histórico de movimentação do estoque por período.
+  pagamento e garantia. A forma de pagamento aparece ao lado de cada equipamento, na tela e no PDF. Histórico de movimentação do estoque por período.
 - **PDFs (impressão do navegador):** comprovante de entrada em duas vias na mesma folha (cliente e interna, com as
   condições de serviço cadastradas), comprovante de saída com termos de garantia, valores e data/hora de saída (da OS
   toda ou de um equipamento), relatório de OS e relatório de estoque. Ao gerar o PDF de saída, o sistema pergunta os
@@ -98,6 +98,7 @@ src/
   AppContext.jsx      estado global: banco de dados, mensagens, confirmação e impressão
   constants.js        status, formas de pagamento, cores, links
   data/               frases editáveis dos atalhos (frasesControle.js)
+  estilo.css          animações, hover, fundo desfocado das janelas, ícones das abas e avisos animados
   styles.css          estilos (tema escuro, layout do computador e do celular, impressão)
   lib/                regras do sistema, sem nada de tela (e com testes)
     model.js          estrutura dos dados, limpeza de dados importados, localStorage

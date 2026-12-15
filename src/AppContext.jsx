@@ -19,11 +19,12 @@ export function AppProvider({ children }) {
   const [toast, setToast] = useState(inicial.current.aviso ? { texto: inicial.current.aviso.texto, erro: inicial.current.aviso.erro } : { texto: "", erro: false });
   const timer = useRef(null);
 
-  // Mostra uma mensagem no topo. Mensagens normais somem em 6 s; erros ficam.
+  // Mostra uma mensagem no topo. Mensagens normais somem em 6 s e erros em 10 s (mais tempo para ler).
+  // Os tempos precisam bater com a animação "aviso-sai" em estilo.css.
   const msg = useCallback((texto, erro = false) => {
     setToast({ texto, erro, n: Date.now() });
     clearTimeout(timer.current);
-    if (texto && !erro) timer.current = setTimeout(() => setToast({ texto: "", erro: false }), 6000);
+    if (texto) timer.current = setTimeout(() => setToast({ texto: "", erro: false }), erro ? 10000 : 6000);
   }, []);
 
   // Altera o banco de forma segura:

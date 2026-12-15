@@ -88,7 +88,7 @@ details > summary { transition: color .15s; } details > summary:hover { color: v
   padding: 10px 16px; border-radius: 12px; font-weight: 600; background: var(--card2); border: 1px solid var(--borda); box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
   transform: translateX(-50%); animation: aviso-entra .35s var(--ease); }
 .ok-av { border-color: rgba(62, 207, 142, .55); color: var(--verde); }
-.erro-av { border-color: rgba(255, 107, 107, .6); color: var(--vermelho); animation: aviso-entra .35s var(--ease), tremer .45s .3s; }
+.erro-av { border-color: rgba(255, 107, 107, .6); color: var(--vermelho); cursor: pointer; animation: aviso-entra .35s var(--ease), tremer .45s .3s, aviso-sai .4s 9.5s forwards; }
 .ok-av:not(:hover) { animation: aviso-entra .35s var(--ease), aviso-sai .4s 5.5s forwards; }
 .aviso-icone { flex: none; stroke: currentColor; }
 .aviso-circ { stroke-dasharray: 63; stroke-dashoffset: 63; animation: desenha .5s .1s ease-out forwards; }

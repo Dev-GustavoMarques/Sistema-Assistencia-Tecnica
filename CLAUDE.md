@@ -7,7 +7,9 @@ React 19 + Vite, testes com Vitest, dados no localStorage do navegador, publicad
 - Só código funcional e documentação pública vão para o GitHub.
 - **Nunca** colocar em arquivos do repositório (código, comentários, testes, exemplos, commits, PRs): CNPJ, nome da loja,
   telefones, nomes de clientes, valores ou textos reais da loja. Use dados inventados. Os dados reais ficam no navegador e no backup.
-- Antes de qualquer `commit`, `push` ou abertura de PR, **avise e espere o OK explícito** do usuário.
+- `commit`, `push` e abertura de PR só são feitos quando o usuário os menciona no pedido (ex.: "faça o commit", "faça o PR"). Sem essa menção, não faça.
+- **Merge** só com autorização clara e explícita do usuário. Pedido de PR, CI verde ou aviso automático de hook não autorizam merge.
+- Mudanças no código: só faça commit se o usuário pedir. Se não pedir, entregue os arquivos alterados em `.zip` (veja "Como entregar mudanças").
 - PR e commit não mencionam `GUIA-DO-CODIGO.md` nem `ROADMAP.md`: são arquivos só locais (estão em `.git/info/exclude`).
 - Commits e PRs terminam com as linhas de atribuição que a sessão indicar.
 - Não abra PR enquanto o usuário não pedir. Quando pedir, o PR é de cada alteração pronta: não é preciso juntar várias funções antes de publicar.
@@ -32,7 +34,7 @@ React 19 + Vite, testes com Vitest, dados no localStorage do navegador, publicad
 - As regras (estoque, OS, relatórios) ficam em `src/lib/`, sem nada de tela, e têm testes em `*.test.js`.
 - Telas ficam em `src/components/`.
 - Classes novas de CSS usam prefixo para não colidir: `cp-` no comprovante, `at-` nos atalhos. Não reutilize `.os`, `.seg` nem `.chip`.
-- Todo script, workflow de CI e arquivo de automação deve ter comentários em português explicando cada parte.
+- Comente todo o código em português, explicando o que cada parte faz e por quê: componentes, funções, regras, estilos, testes, scripts, workflows de CI e arquivos de automação. Ao alterar um trecho, mantenha os comentários dele corretos.
 
 ## Como trabalhar com o usuário
 - Responda em português do Brasil, de forma direta e concisa.

@@ -118,6 +118,55 @@ dialog:focus-visible { outline:none; }
 .cl-os:hover { border-color:var(--cor, var(--texto)); }
 .cl-os-top { display:flex; gap:8px; align-items:baseline; }
 .cl-os-val { margin-left:auto; font-weight:700; }
+/* aba Cadastros (prefixo cad-): 4 colunas lado a lado; cada lista rola sozinha para a tela não crescer */
+.cad-dica { margin:0 0 10px; }
+.cad-colunas { display:grid; gap:10px; grid-template-columns:repeat(4, minmax(0, 1fr)); align-items:start; }
+.cad-col { margin:0; padding:10px; display:flex; flex-direction:column; min-width:0; }
+.cad-cab { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.cad-cab h3 { margin:0; font-size:15px; }
+/* botão "Todos"/"Filtrar": pequeno, ao lado do título; azul quando ligado */
+.cad-todos { margin-left:auto; min-height:0; padding:1px 8px; font-size:12px; border-radius:10px; color:var(--mudo); }
+.cad-todos.ligado { color:var(--azul); border-color:var(--azul); }
+.cad-todos + .cad-total { margin-left:0; }
+.cad-detalhe { color:var(--mudo); font-size:12px; }
+.cad-total { margin-left:auto; font-size:12px; color:var(--mudo); background:var(--card2); border-radius:10px; padding:1px 8px; }
+.cad-add { display:flex; gap:6px; margin-bottom:8px; }
+.cad-add input { flex:1; min-width:0; font-size:14px; }
+.cad-add button { width:40px; padding:0; font-size:20px; font-weight:700; }
+.cad-add input:disabled, .cad-add button:disabled { opacity:.5; cursor:not-allowed; }
+.cad-lista { max-height:calc(100vh - 290px); min-height:120px; overflow-y:auto; margin:0 -4px; padding:0 4px; }
+.cad-item { display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:6px; border:1px solid transparent; }
+.cad-item.clicavel { cursor:pointer; }
+.cad-item.clicavel:hover { background:var(--card2); }
+.cad-item.ativo { background:color-mix(in srgb, var(--azul) 18%, transparent); border-color:var(--azul); }
+.cad-nome { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cad-conta { font-size:12px; color:var(--mudo); }
+/* excluir discreto: aparece ao passar o mouse (no celular fica sempre visível, ver abaixo) */
+.cad-x { border:none; background:transparent; color:var(--mudo); font-size:18px; line-height:1; padding:2px 6px; min-height:0; height:auto; opacity:0; }
+.cad-item:hover .cad-x, .cad-x:focus-visible { opacity:1; }
+.cad-x:hover { color:var(--vermelho); }
+.cad-vazio { padding:6px 4px; font-size:14px; }
+@media (max-width: 1100px) { .cad-colunas { grid-template-columns:1fr 1fr; } .cad-lista { max-height:320px; } }
+@media (max-width: 700px) { .cad-colunas { grid-template-columns:1fr; } .cad-x { opacity:1; } }
+/* controle: só 3 campos do catálogo (o modelo fica no campo da placa) */
+.eq-cat4.eq-cat3 { grid-template-columns:repeat(3, 1fr); }
+@media (max-width: 700px) { .eq-cat4.eq-cat3 { grid-template-columns:1fr 1fr; } }
+/* CampoSugestao (prefixo cs-): lista de sugestões própria, no lugar da caixa padrão do navegador */
+.cs-caixa { position:relative; }
+.cs-caixa input { width:100%; padding-right:28px; }
+.cs-seta { position:absolute; right:10px; top:50%; transform:translateY(-50%); color:var(--mudo); pointer-events:none;
+  font-size:12px; transition:transform .18s ease; }
+.cs-seta.aberta { transform:translateY(-50%) rotate(180deg); color:var(--azul); }
+.cs-lista { position:absolute; z-index:20; left:0; right:0; top:calc(100% + 4px); margin:0; padding:4px; list-style:none;
+  max-height:240px; overflow-y:auto; background:var(--card2); border:1px solid var(--borda); border-radius:8px;
+  box-shadow:0 12px 28px rgba(0,0,0,.45); transform-origin:top center; animation:cs-abre .16s ease-out; }
+@keyframes cs-abre { from { opacity:0; transform:translateY(-6px) scaleY(.96); } to { opacity:1; transform:none; } }
+.cs-op { padding:7px 10px; border-radius:6px; cursor:pointer; overflow-wrap:anywhere; /* nome longo quebra a linha em vez de cortar (lista estreita no celular) */
+  transition:background .1s ease; }
+.cs-op.ativa { background:color-mix(in srgb, var(--azul) 22%, transparent); }
+.cs-op.escolhida { color:var(--azul); font-weight:700; }
+.cs-op.escolhida::after { content:" ✓"; }
+@media (prefers-reduced-motion: reduce) { .cs-lista { animation:none; } .cs-seta { transition:none; } }
 /* lista de clientes repetidos na janela de confirmação (prefixo cr- = cliente repetido) */
 .cr-lista { margin:6px 0 10px; padding-left:18px; }
 .cr-lista li { margin:3px 0; }

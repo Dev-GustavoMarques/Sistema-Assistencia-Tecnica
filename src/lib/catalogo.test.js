@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { vazio, normalizar } from "./model.js";
-import { bloqueioExclusao, dadosDoAparelho, erroNovoAparelho, erroNovoModelo, sugestoes } from "./catalogo.js";
+import { bloqueioExclusao, colunasCatalogo, dadosDoAparelho, ehControle, erroNovoAparelho, erroNovoModelo, sugestoes } from "./catalogo.js";
 import { descEq } from "./regras.js";
 
 // catálogo de teste (dados inventados): 2 tipos, 2 marcas, 3 aparelhos, 3 modelos
@@ -88,5 +88,45 @@ describe("descrição do equipamento", () => {
     expect(descEq({ equipamento: "Console", marca: "Sony", aparelho: "PlayStation 5", modelo: "CFI-1115A" })).toBe("PlayStation 5 CFI-1115A");
     expect(descEq({ equipamento: "Notebook", marca: "Dell", aparelho: "Dell Inspiron", modelo: "." })).toBe("Dell Inspiron");
     expect(descEq({ equipamento: "Console", marca: "Sony", modelo: "PS5" })).toBe("Console Sony PS5");
+  });
+});
+
+describe("colunas da aba Cadastros", () => {
+  const nomes = (l) => l.map((x) => x.nome);
+  it("sem seleção mostra tudo", () => {
+    const r = colunasCatalogo(cat());
+    expect(nomes(r.marcas)).toEqual(["Microsoft", "Sony"]);
+    expect(r.aparelhos).toHaveLength(3);
+    expect(r.modelos).toHaveLength(3);
+    expect(r.filtrada).toEqual({ marcas: false, aparelhos: false, modelos: false });
+  });
+  it("equipamento filtra marcas, aparelhos e modelos (todos os do tipo)", () => {
+    const r = colunasCatalogo(cat(), { equipamentos: 2 });
+    expect(nomes(r.marcas)).toEqual(["Sony"]);
+    expect(nomes(r.aparelhos)).toEqual(["DualSense"]);
+    expect(nomes(r.modelos)).toEqual(["BDM-030"]);
+    expect(nomes(colunasCatalogo(cat(), { equipamentos: 1 }).modelos)).toEqual(["CFI-1115A", "S"]);
+  });
+  it("marca filtra aparelhos; aparelho filtra modelos", () => {
+    expect(nomes(colunasCatalogo(cat(), { marcas: 11 }).aparelhos)).toEqual(["Xbox Series"]);
+    expect(nomes(colunasCatalogo(cat(), { aparelhos: 100 }).modelos)).toEqual(["CFI-1115A"]);
+  });
+  it("'Todos' desliga o filtro só daquela coluna", () => {
+    const r = colunasCatalogo(cat(), { equipamentos: 2 }, { marcas: true });
+    expect(nomes(r.marcas)).toEqual(["Microsoft", "Sony"]);
+    expect(r.filtrada.marcas).toBe(false);
+    expect(nomes(r.aparelhos)).toEqual(["DualSense"]);
+  });
+  it("reconhece controle pelo tipo", () => {
+    expect(ehControle({ equipamento: " controle " })).toBe(true);
+    expect(ehControle({ equipamento: "Console" })).toBe(false);
+  });
+});
+
+describe("modelo de controle", () => {
+  it("controle usa o modelo da placa na descrição", () => {
+    expect(descEq({ equipamento: "Controle", aparelho: "DualSense", modelo: "", modeloPlaca: "BDM-030" })).toBe("DualSense BDM-030");
+    // fora de controle, a placa não entra na descrição
+    expect(descEq({ equipamento: "Console", aparelho: "PlayStation 4", modelo: "", modeloPlaca: "JDM-001" })).toBe("PlayStation 4");
   });
 });

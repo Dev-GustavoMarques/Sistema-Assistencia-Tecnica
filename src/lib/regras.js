@@ -3,6 +3,7 @@
 
 import { STATUS, RETIRADOS, COR_STATUS, GARANTIA_OPCOES } from "../constants.js";
 import { uid, iso, norm, same, diasEntre, parseMoeda, ptSort, deInput, dataBR, digitos } from "./utils.js";
+import { ehControle } from "./catalogo.js";
 
 // ---------- buscas por id ----------
 export const acharCliente = (db, id) => db.clientes.find((c) => same(c.id, id));
@@ -17,8 +18,9 @@ export const nomeProd = (db, x) => acharProduto(db, x.produtoId)?.nome ?? x.nome
 // ("PlayStation 5 CFI-1115A" em vez de "Console Sony PlayStation 5 CFI-1115A").
 // O modelo "." (usado no catálogo quando não há modelo, ex.: notebooks) não aparece.
 const textoModelo = (m) => (String(m ?? "").trim() === "." ? "" : m);
-export const descEq = (e) =>
-  (e.aparelho ? [e.aparelho, textoModelo(e.modelo)] : [e.equipamento, e.marca, textoModelo(e.modelo)]).filter(Boolean).join(" ");
+// Em controles o modelo é o da placa (campo `modeloPlaca`), usado quando `modelo` está vazio.
+export const modeloDe = (e) => textoModelo(e.modelo) || (ehControle(e) ? e.modeloPlaca || "" : "");
+export const descEq = (e) => (e.aparelho ? [e.aparelho, modeloDe(e)] : [e.equipamento, e.marca, modeloDe(e)]).filter(Boolean).join(" ");
 export const equipResumo = (o) => o.equipamentos.map(descEq).join(" + ");
 
 // ---------- valores ----------

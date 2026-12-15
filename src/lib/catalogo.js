@@ -67,3 +67,36 @@ export function erroNovoModelo(cat, { nome, aparelhoId }) {
   const rep = cat.modelos.some((m) => same(m.aparelhoId, aparelhoId) && norm(m.nome) === norm(nome));
   return rep ? "Esse modelo já está cadastrado neste aparelho." : "";
 }
+
+// O que cada coluna da aba Cadastros mostra, conforme o que está selecionado à esquerda.
+//   sel   = { equipamentos, marcas, aparelhos } (ids; "" = nada selecionado)
+//   todos = { marcas, aparelhos, modelos } (true = a pessoa pediu "mostrar todos" naquela coluna)
+// Regras: sem seleção, tudo aparece. Equipamento filtra marcas (só as que têm aparelho daquele tipo)
+// e aparelhos; marca filtra aparelhos; aparelho filtra modelos. Sem aparelho escolhido, os modelos
+// são os dos aparelhos visíveis (assim, escolher "Console" mostra todos os modelos de console).
+// `filtrada` diz se a coluna está filtrada, para a tela oferecer o botão "Todos".
+export function colunasCatalogo(cat, sel = {}, todos = {}) {
+  const porTipo = (a) => !sel.equipamentos || same(a.equipamentoId, sel.equipamentos);
+  const porMarca = (a) => !sel.marcas || same(a.marcaId, sel.marcas);
+  const ordem = (a, b) => ptSort(a.nome, b.nome);
+
+  const filtraMarcas = !!sel.equipamentos && !todos.marcas;
+  const idsMarca = new Set(cat.aparelhos.filter(porTipo).map((a) => String(a.marcaId)));
+  const marcas = cat.marcas.filter((m) => !filtraMarcas || idsMarca.has(String(m.id))).sort(ordem);
+
+  const filtraAparelhos = !!(sel.equipamentos || sel.marcas) && !todos.aparelhos;
+  const aparelhos = cat.aparelhos.filter((a) => !filtraAparelhos || (porTipo(a) && porMarca(a))).sort(ordem);
+
+  const filtraModelos = !!(sel.aparelhos || filtraAparelhos) && !todos.modelos;
+  const idsAparelho = new Set(sel.aparelhos ? [String(sel.aparelhos)] : aparelhos.map((a) => String(a.id)));
+  const nomeAparelho = (id) => cat.aparelhos.find((a) => same(a.id, id))?.nome ?? "";
+  const modelos = cat.modelos
+    .filter((m) => !filtraModelos || idsAparelho.has(String(m.aparelhoId)))
+    .sort((a, b) => ptSort(nomeAparelho(a.aparelhoId), nomeAparelho(b.aparelhoId)) || ordem(a, b));
+
+  return { marcas, aparelhos, modelos, filtrada: { marcas: filtraMarcas, aparelhos: filtraAparelhos, modelos: filtraModelos } };
+}
+
+// O equipamento é um controle? Nos controles o modelo é o da placa (BDM-030, JDM-055...),
+// então a OS mostra um campo só ("Modelo", gravado em `modeloPlaca`) em vez de dois.
+export const ehControle = (e) => norm(e.equipamento) === "controle";

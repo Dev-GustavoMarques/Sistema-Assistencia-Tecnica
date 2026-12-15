@@ -24,10 +24,16 @@ e guarda tudo no próprio computador de quem usa.
   a OS por cima e, ao fechá-la, volta para o cliente. Ao cadastrar um cliente (na aba ou dentro da OS) com **nome ou
   telefone já existentes**, o sistema mostra quem já está cadastrado e pede confirmação antes de criar outro.
 - **Catálogo em 4 níveis (aba Cadastros):** **Equipamento** (tipo: Console, Controle, Notebook…) › **Marca** ›
-  **Aparelho** (PlayStation 5, DualSense, Dell Inspiron…) › **Modelo** (CFI-1115A, BDM-030…). Use **"."** como modelo
-  quando o aparelho não tiver um (ex.: notebooks). Na OS, os quatro campos sugerem só o que combina com o que já foi
-  digitado, e escolher o aparelho preenche o tipo e a marca. Dá para digitar algo fora do catálogo. Backups antigos
-  (3 níveis) são convertidos ao importar: os "modelos" antigos viram aparelhos.
+  **Aparelho** (PlayStation 5, DualSense, Dell Inspiron…) › **Modelo** (CFI-1115A, BDM-030…), em 4 colunas lado a lado.
+  Sem nada selecionado, tudo aparece; clicar num item filtra as colunas seguintes (o equipamento mostra só as marcas,
+  aparelhos e modelos dele; a marca, só os aparelhos dela; o aparelho, só os modelos dele). Coluna filtrada tem o botão
+  **Todos**, para ver tudo mesmo com a seleção. O **+** de cada coluna adiciona ali. Use **"."** como modelo quando o
+  aparelho não tiver um (ex.: notebooks).
+  Na OS, os quatro campos abrem uma lista de sugestões que filtra enquanto você digita (setas e Enter também
+  funcionam). Cada campo sugere só o que combina com os anteriores, e escolher o aparelho preenche o tipo e a marca.
+  Dá para digitar algo fora do catálogo. Em **controles**, o modelo é o da placa: aparece um campo **Modelo** só
+  (no lugar de "Modelo da placa"), com as sugestões do catálogo. Backups antigos (3 níveis) são convertidos ao
+  importar: os "modelos" antigos viram aparelhos.
 - **Cadastros da loja:** Na aba **Configurações** ficam os
   técnicos, o nome e o **CNPJ da loja** e as **condições de serviço** do comprovante de entrada (uma por linha). Esses dados saem nos
   comprovantes e ficam salvos no navegador, não no código; entram no backup.

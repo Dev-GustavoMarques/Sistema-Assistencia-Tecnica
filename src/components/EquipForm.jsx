@@ -6,7 +6,8 @@ import { dias, fmtData, lerInteiro, moeda, ptSort, same } from "../lib/utils.js"
 import { lerControleConectado } from "../lib/leitorControle.js";
 import AtalhosControle from "./AtalhosControle.jsx";
 import { atalhosVazio } from "../lib/atalhos.js";
-import { dadosDoAparelho, sugestoes } from "../lib/catalogo.js";
+import { dadosDoAparelho, ehControle, sugestoes } from "../lib/catalogo.js";
+import CampoSugestao from "./CampoSugestao.jsx";
 
 // Bloco de UM equipamento dentro do formulário da OS.
 // Props:
@@ -28,6 +29,7 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
 
   // sugestões dos 4 campos do catálogo, filtradas pelo que já foi digitado (ver lib/catalogo.js)
   const sug = sugestoes(cat, e);
+  const controle = ehControle(e);
   // a lista de insumos mostra só insumos: itens da categoria "Produtos" são revenda e ficam de fora
   const escondidos = db.estoque.filter(ehProdutoNoEstoque).length;
   const grupos = new Map();
@@ -75,8 +77,6 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
       // o leitor diz "DualShock 4 (V2)": no catálogo o aparelho é "DualShock 4"
       const aparelho = modelo.replace(/\s*\(V\d\)$/, "");
       if (!(e.aparelho || "").trim()) Object.assign(p, { aparelho }, dadosDoAparelho(cat, aparelho) || {});
-      // o modelo usado no catálogo para controles é o da placa (ex.: BDM-030)
-      if (!e.modelo.trim() && modeloPlaca) p.modelo = modeloPlaca;
       // só sobrescreve se a leitura trouxe valor
       if (cor) p.cor = cor;
       if (modeloPlaca) p.modeloPlaca = modeloPlaca;
@@ -121,21 +121,15 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
               <button type="button" className="pequeno perigo" onClick={onRemoverEquip}>Remover este equipamento</button>
             </div>
           )}
-          {/* 4 níveis do catálogo. São campos de texto com sugestões: dá para escolher da lista
-              ou digitar algo que ainda não está cadastrado. Cada campo filtra as sugestões do seguinte. */}
-          <div className="eq-cat4">
-            {campo("Equipamento", "equipamento", { list: `dl${e.eid}-equip`, placeholder: "Console, Controle…" })}
-            {campo("Marca", "marca", { list: `dl${e.eid}-marca` })}
-            <div>
-              <label htmlFor={`eq${e.eid}-aparelho`}>Aparelho</label>
-              <input id={`eq${e.eid}-aparelho`} list={`dl${e.eid}-aparelho`} placeholder="PlayStation 5…" value={e.aparelho ?? ""} onChange={(ev) => mudarAparelho(ev.target.value)} />
-            </div>
-            {campo("Modelo", "modelo", { list: `dl${e.eid}-modelo` })}
+          {/* 4 níveis do catálogo. São campos de texto com lista de sugestões (CampoSugestao): dá para escolher
+              da lista ou digitar algo que ainda não está cadastrado. Cada campo filtra as sugestões do seguinte.
+              Em controles, o campo "Modelo" daqui some: o modelo deles é o da placa (campo mais abaixo). */}
+          <div className={`eq-cat4 ${controle ? "eq-cat3" : ""}`}>
+            <CampoSugestao id={`eq${e.eid}-equipamento`} rotulo="Equipamento" placeholder="Console, Controle…" value={e.equipamento} opcoes={sug.equipamentos} onChange={(v) => setEq(i, { equipamento: v })} />
+            <CampoSugestao id={`eq${e.eid}-marca`} rotulo="Marca" value={e.marca} opcoes={sug.marcas} onChange={(v) => setEq(i, { marca: v })} />
+            <CampoSugestao id={`eq${e.eid}-aparelho`} rotulo="Aparelho" placeholder="PlayStation 5…" value={e.aparelho} opcoes={sug.aparelhos} onChange={mudarAparelho} />
+            {!controle && <CampoSugestao id={`eq${e.eid}-modelo`} rotulo="Modelo" value={e.modelo} opcoes={sug.modelos} onChange={(v) => setEq(i, { modelo: v })} />}
           </div>
-          <datalist id={`dl${e.eid}-equip`}>{sug.equipamentos.map((n) => <option key={n} value={n} />)}</datalist>
-          <datalist id={`dl${e.eid}-marca`}>{sug.marcas.map((n) => <option key={n} value={n} />)}</datalist>
-          <datalist id={`dl${e.eid}-aparelho`}>{sug.aparelhos.map((n) => <option key={n} value={n} />)}</datalist>
-          <datalist id={`dl${e.eid}-modelo`}>{sug.modelos.map((n) => <option key={n} value={n} />)}</datalist>
           <label>Número de série</label>
           <div className="linha">
             <input value={e.serie} onChange={(ev) => setEq(i, { serie: ev.target.value })} style={{ flex: 1 }} />
@@ -145,7 +139,12 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
           </div>
           <div className="grid3">
             {campo("Cor", "cor")}
-            {campo("Modelo da placa", "modeloPlaca")}
+            {/* controle: o modelo da placa É o modelo (BDM-030...), com as sugestões do catálogo */}
+            {controle ? (
+              <CampoSugestao id={`eq${e.eid}-modeloPlaca`} rotulo="Modelo" placeholder="BDM-030…" value={e.modeloPlaca} opcoes={sug.modelos} onChange={(v) => setEq(i, { modeloPlaca: v })} />
+            ) : (
+              campo("Modelo da placa", "modeloPlaca")
+            )}
             {campo("Endereço Bluetooth", "enderecoBluetooth")}
           </div>
           <label>Técnico responsável</label>

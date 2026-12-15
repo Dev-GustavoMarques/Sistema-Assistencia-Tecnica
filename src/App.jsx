@@ -19,7 +19,7 @@ import Icone from "./components/Icones.jsx";
 
 // Tela principal: cabeçalho, menu lateral, a aba escolhida e as janelas (OS, venda, ferramentas).
 export default function App() {
-  const { db, toast } = useApp();
+  const { db, toast, msg } = useApp();
   const [aba, setAba] = useState("abertas");
   // OS aberta na janela: null = fechada | { id, idx, k }. `k` muda para forçar o formulário a recomeçar.
   const [osDlg, setOsDlg] = useState(null);
@@ -58,7 +58,7 @@ export default function App() {
       </div>
       <div id="msg" role="status">
         {toast.texto && (
-          <div key={toast.n} className={`aviso-flutuante ${toast.erro ? "erro-av" : "ok-av"}`}>
+          <div key={toast.n} className={`aviso-flutuante ${toast.erro ? "erro-av" : "ok-av"}`} title="Clique para fechar" onClick={() => msg("")}>
             <svg className="aviso-icone" width="22" height="22" viewBox="0 0 24 24" fill="none" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle className="aviso-circ" cx="12" cy="12" r="10" />
               {toast.erro ? <path className="aviso-tr" d="M8.5 8.5l7 7M15.5 8.5l-7 7" /> : <path className="aviso-tr" d="M7.5 12.5l3 3 6-6.5" />}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useApp } from "../AppContext.jsx";
-import { acharCliente, descEq, osParaAviso, textoAviso } from "../lib/regras.js";
+import { acharCliente, descEq, equipamentosConhecidos, listaAvisos, textoAviso } from "../lib/regras.js";
+import FiltroEquip from "./FiltroEquip.jsx";
 import { dias as diasTxt, iso } from "../lib/utils.js";
 
 // Aba "Avisos WhatsApp": lista OS paradas há 30+ dias. O sistema NÃO envia nada:
@@ -11,10 +12,15 @@ export default function Avisos() {
   // se o modelo mudar por fora (importação, outra aba), atualiza o campo
   useEffect(() => setModelo(db.config.modeloAviso), [db.config.modeloAviso]);
 
-  const lista = db.ordens
-    .map((o) => ({ o, a: osParaAviso(o) }))
-    .filter((x) => x.a)
-    .sort((x, y) => y.a.dias - x.a.dias);
+  // filtros da lista: ordem e equipamento (ficam só enquanto a aba está aberta)
+  const [ordem, setOrdem] = useState("parada");
+  const [equip, setEquip] = useState("");
+  // OS elegíveis (sem filtro): as opções de equipamento saem só delas, para nenhum filtro dar lista vazia
+  const { todas } = listaAvisos(db);
+  const equips = equipamentosConhecidos(db, todas);
+  // se o equipamento escolhido saiu da lista (ex.: a OS foi avisada), volta para "todos"
+  const equipEf = equips.some(([k]) => k === equip) ? equip : "";
+  const filtrada = listaAvisos(db, { ordem, equip: equipEf }).lista;
 
   function salvarModelo() {
     const v = modelo.trim();
@@ -60,8 +66,19 @@ export default function Avisos() {
         </div>
       </div>
       <p className="mudo">Copie a mensagem, cole no WhatsApp e envie. Depois clique em "Marquei como avisado": a OS sai da lista por 30 dias.</p>
-      {lista.length ? (
-        lista.map(({ o, a }) => {
+      {todas.length > 0 && (
+        <div className="card barra">
+          <select value={ordem} onChange={(e) => setOrdem(e.target.value)} aria-label="Ordenar avisos">
+            <option value="parada">Ordenar: parada há mais tempo</option>
+            <option value="antigas">Ordenar: OS mais antigas</option>
+            <option value="novas">Ordenar: OS mais novas</option>
+          </select>
+          <FiltroEquip opcoes={equips} value={equipEf} onChange={setEquip} aria-label="Filtrar por equipamento" />
+          <span className="mudo">{filtrada.length} de {todas.length} OS</span>
+        </div>
+      )}
+      {filtrada.length ? (
+        filtrada.map(({ o, a }) => {
           const c = acharCliente(db, o.clienteId);
           return (
             <div className="card" key={o.id}>
@@ -84,7 +101,7 @@ export default function Avisos() {
           );
         })
       ) : (
-        <div className="card mudo">Nenhuma OS parada há 30 dias ou mais.</div>
+        <div className="card mudo">{todas.length ? "Nenhuma OS deste equipamento nos avisos." : "Nenhuma OS parada há 30 dias ou mais."}</div>
       )}
     </section>
   );

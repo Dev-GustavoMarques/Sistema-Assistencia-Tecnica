@@ -9,7 +9,9 @@ export const vazio = () => ({
   estoque: [], // insumos (peças, químicos, consumíveis)
   produtos: [], // produtos para revenda
   clientes: [],
-  catalogo: { equipamentos: [], marcas: [], modelos: [], tecnicos: [] },
+  // catálogo em 4 níveis: equipamento (tipo: Console, Controle...) > marca > aparelho (PlayStation 5...) > modelo (CFI-1115A...)
+  // aparelhos: { id, nome, equipamentoId, marcaId } · modelos: { id, nome, aparelhoId }
+  catalogo: { equipamentos: [], marcas: [], aparelhos: [], modelos: [], tecnicos: [] },
   ordens: [],
   vendas: [],
   anotacoes: [],
@@ -179,6 +181,7 @@ export function migrarOS(o) {
       eid: e.eid ?? uid(),
       equipamento: t(e.equipamento),
       marca: t(e.marca),
+      aparelho: t(e.aparelho), // nível novo do catálogo; OS antigas ficam com ""
       modelo: t(e.modelo),
       serie: t(e.serie),
       cor: t(e.cor),
@@ -217,9 +220,19 @@ export function normalizar(d) {
   const cat = d.catalogo || {};
   v.catalogo.equipamentos = arr(cat.equipamentos).filter((x) => x && x.nome).map((x) => ({ id: x.id ?? uid(), nome: String(x.nome) }));
   v.catalogo.marcas = arr(cat.marcas).filter((x) => x && x.nome).map((x) => ({ id: x.id ?? uid(), nome: String(x.nome) }));
-  v.catalogo.modelos = arr(cat.modelos)
+  // Catálogo antigo (3 níveis) não tem `aparelhos`: lá, o "modelo" era o aparelho (ex.: Console · Sony · PS5).
+  // Nesse caso os modelos antigos viram aparelhos (mesmo id e ligações) e a lista de modelos começa vazia.
+  const formatoNovo = Array.isArray(cat.aparelhos);
+  v.catalogo.aparelhos = arr(formatoNovo ? cat.aparelhos : cat.modelos)
     .filter((x) => x && x.nome)
-    .map((x) => ({ id: x.id ?? uid(), nome: String(x.nome), equipamentoId: x.equipamentoId, marcaId: x.marcaId }));
+    .map((x) => ({ id: x.id ?? uid(), nome: String(x.nome), equipamentoId: x.equipamentoId ?? null, marcaId: x.marcaId ?? null }));
+  const idsAparelhos = new Set(v.catalogo.aparelhos.map((x) => String(x.id)));
+  // modelo sem aparelho válido não tem onde aparecer na tela; por isso é descartado
+  v.catalogo.modelos = formatoNovo
+    ? arr(cat.modelos)
+        .filter((x) => x && x.nome && idsAparelhos.has(String(x.aparelhoId)))
+        .map((x) => ({ id: x.id ?? uid(), nome: String(x.nome), aparelhoId: x.aparelhoId }))
+    : [];
   v.ordens = arr(d.ordens)
     .filter((o) => o && o.numero != null)
     .map(migrarOS)

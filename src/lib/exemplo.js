@@ -13,14 +13,19 @@ export function dadosExemplo() {
   c.equipamentos = E;
   c.marcas = M;
   c.tecnicos = ["Carlos", "Pedro"].map(mk);
+  // aparelhos: [índice do tipo, índice da marca, nome, modelos do aparelho]
   [
-    [0, 0, "PS5"],
-    [0, 0, "PS4 Slim"],
-    [0, 1, "Xbox Series S"],
-    [0, 2, "Switch"],
-    [1, 0, "DualSense"],
-    [1, 1, "Xbox Series"],
-  ].forEach(([e, m, n]) => c.modelos.push({ id: uid(), nome: n, equipamentoId: E[e].id, marcaId: M[m].id }));
+    [0, 0, "PS5", ["CFI-1015A", "CFI-1115A"]],
+    [0, 0, "PS4 Slim", ["CUH-2015A"]],
+    [0, 1, "Xbox Series S", ["."]],
+    [0, 2, "Switch", ["."]],
+    [1, 0, "DualSense", ["BDM-010", "BDM-030"]],
+    [1, 1, "Xbox Series", ["."]],
+  ].forEach(([e, m, n, mods]) => {
+    const a = { id: uid(), nome: n, equipamentoId: E[e].id, marcaId: M[m].id };
+    c.aparelhos.push(a);
+    mods.forEach((nome) => c.modelos.push({ id: uid(), nome, aparelhoId: a.id }));
+  });
   const C = [
     ["Maria Souza", "(11) 98888-1111"],
     ["João Lima", "(11) 97777-2222"],
@@ -48,11 +53,13 @@ export function dadosExemplo() {
     it.historico.push({ data: ago(dAgo), tipo: "saida", quantidade: q, motivo: rot, saldo: it.quantidade });
     return { insumoId: it.id, nome, quantidade: q };
   };
-  const eq = (eqi, mi, modelo, status, dSt, dAb, extra = {}) => ({
+  // o 3º parâmetro é o aparelho do catálogo (ex.: "PS5"); o modelo fica em branco nos exemplos
+  const eq = (eqi, mi, aparelho, status, dSt, dAb, extra = {}) => ({
     eid: uid(),
     equipamento: E[eqi].nome,
     marca: M[mi].nome,
-    modelo,
+    aparelho,
+    modelo: "",
     serie: "",
     tecnicoId: c.tecnicos[0].id,
     relato: "",

@@ -85,7 +85,7 @@ export default function App() {
       </div>
 
       {(aba === "abertas" || aba === "finalizadas") && <OSList finalizadas={aba === "finalizadas"} filtros={filtros} setFiltros={setFiltros} onAbrir={abrirOS} />}
-      {aba === "clientes" && <Clientes />}
+      {aba === "clientes" && <Clientes onAbrirOS={(id) => abrirOS(id)} />}
       {aba === "cadastros" && <Cadastros />}
       {aba === "estoque" && <Estoque />}
       {aba === "vendas" && <Vendas onNovaVenda={() => setVendaDlg(true)} />}

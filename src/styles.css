@@ -105,6 +105,23 @@ dialog[open] { display:flex; flex-direction:column; overflow:hidden; }
 dialog:focus-visible { outline:none; }
 .dlg-rolagem { overflow:auto; min-height:0; }
 .dlg-rolagem > h3:first-child, .dlg-rolagem > :first-child > h3:first-child { padding-right:32px; } /* título não fica embaixo do X */
+/* título da janela de OS ("OS 1234"): maior que os outros títulos para o número ficar fácil de ler */
+/* campos do catálogo no equipamento da OS (prefixo eq- = equipamento): 4 colunas no computador, 2 no celular */
+.eq-cat4 { display:grid; gap:8px; grid-template-columns:repeat(4, 1fr); }
+@media (max-width: 700px) { .eq-cat4 { grid-template-columns:1fr 1fr; } }
+/* aba Clientes (prefixo cl-): linha clicável e a lista de OS dentro da janela do cliente */
+.cl-item { cursor:pointer; }
+.cl-item:hover { background:var(--card2); }
+.cl-sub { margin:14px 0 6px; font-size:14px; color:var(--mudo); text-transform:uppercase; letter-spacing:.5px; }
+.cl-os { display:flex; flex-direction:column; gap:2px; width:100%; text-align:left; margin:0 0 6px; padding:8px 10px;
+  border:1px solid var(--borda); border-left:5px solid var(--cor, var(--borda)); border-radius:8px; background:transparent; color:inherit; cursor:pointer; }
+.cl-os:hover { border-color:var(--cor, var(--texto)); }
+.cl-os-top { display:flex; gap:8px; align-items:baseline; }
+.cl-os-val { margin-left:auto; font-weight:700; }
+/* lista de clientes repetidos na janela de confirmação (prefixo cr- = cliente repetido) */
+.cr-lista { margin:6px 0 10px; padding-left:18px; }
+.cr-lista li { margin:3px 0; }
+h3.of-titulo { font-size:26px; font-weight:700; letter-spacing:.3px; }
 .dlg-x { position:absolute; top:8px; right:8px; width:32px; height:32px; min-height:0; padding:0; line-height:1;
          background:transparent; border:1px solid transparent; border-radius:6px; color:var(--mudo); font-size:18px; cursor:pointer; }
 .dlg-x:hover, .dlg-x:focus-visible { background:var(--card2); border-color:var(--borda); color:var(--texto); }

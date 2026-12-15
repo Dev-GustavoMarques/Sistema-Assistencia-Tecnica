@@ -1,5 +1,6 @@
 import { useApp } from "../AppContext.jsx";
 import { Select } from "./Campos.jsx";
+import FiltroEquip from "./FiltroEquip.jsx";
 import { STATUS } from "../constants.js";
 import { acharCliente, corDe, descEq, diasStatus, diasTotais, equipamentosConhecidos, garantiaInfo, gruposDaLista, valorFinal } from "../lib/regras.js";
 import { dias, moeda } from "../lib/utils.js";
@@ -34,9 +35,10 @@ export default function OSList({ finalizadas, filtros, setFiltros, onAbrir }) {
         <div className="os-top">
           <strong>OS {o.numero}{multi ? ` equipamento ${i + 1}` : ""}</strong>
           <span className="chip">{e.status}</span>
-          {e.valor != null && (
-            <span className="chip" style={e.pago ? { borderColor: "var(--verde)", color: "var(--verde)" } : { borderColor: "var(--vermelho)", color: "var(--vermelho)" }}>
-              {e.pago ? "Pago" : "Pendente"}
+          {/* só mostra o selo quando o cliente já pagou; o selo "Pendente" foi tirado a pedido */}
+          {e.valor != null && e.pago && (
+            <span className="chip" style={{ borderColor: "var(--verde)", color: "var(--verde)" }}>
+              Pago
             </span>
           )}
           <span className="val">{moeda(valorFinal(e))}</span>
@@ -88,15 +90,12 @@ export default function OSList({ finalizadas, filtros, setFiltros, onAbrir }) {
   return (
     <section id="vOS">
       <div className="card barra">
-        <input type="search" placeholder="Buscar por cliente, nº da OS ou telefone…" value={filtros.busca} onChange={(e) => set({ busca: e.target.value })} />
+        <input type="search" placeholder="Buscar por cliente, nº da OS, telefone ou nº de série…" value={filtros.busca} onChange={(e) => set({ busca: e.target.value })} />
         <Select value={filtros.status} onChange={(e) => set({ status: e.target.value })}>
           <option value="">Todos os status</option>
           {STATUS.map((s) => <option key={s}>{s}</option>)}
         </Select>
-        <Select value={equipEf} onChange={(e) => set({ equip: e.target.value })}>
-          <option value="">Todos os equipamentos</option>
-          {equips.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
-        </Select>
+        <FiltroEquip opcoes={equips} value={equipEf} onChange={(v) => set({ equip: v })} />
         <select value={filtros.ordem} onChange={(e) => set({ ordem: e.target.value })}>
           <option value="numero">Ordenar: nº da OS</option>
           <option value="aberta">Ordenar: data de abertura</option>

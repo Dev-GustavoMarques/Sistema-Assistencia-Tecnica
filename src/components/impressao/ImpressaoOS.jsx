@@ -39,15 +39,18 @@ function Cliente({ c }) {
   );
 }
 
-// Equipamento, modelo, marca, acessórios e série (mais cor, placa e Bluetooth quando existirem)
+// Equipamento, marca, aparelho, modelo, acessórios e série (mais cor, placa e Bluetooth quando existirem)
 function DadosEquip({ e, acessorios }) {
   const extras = [e.cor && `Cor: ${e.cor}`, e.modeloPlaca && `Placa: ${e.modeloPlaca}`, e.enderecoBluetooth && `Bluetooth: ${e.enderecoBluetooth}`].filter(Boolean);
   return (
     <div className="cp-sec">
       <div className="cp-lin">
         <span>Equipamento: <strong>{e.equipamento || "—"}</strong></span>
-        <span>Modelo: {e.modelo || "—"}</span>
         <span>Marca: {e.marca || "—"}</span>
+        {/* aparelho só aparece quando preenchido (OS antigas não têm) */}
+        {e.aparelho && <span>Aparelho: <strong>{e.aparelho}</strong></span>}
+        {/* "." é o modelo "em branco" do catálogo: no papel vira "—" */}
+        <span>Modelo: {e.modelo && e.modelo.trim() !== "." ? e.modelo : "—"}</span>
       </div>
       <div className="cp-lin">
         <span>Acessórios: {acessorios || "Nenhum"}</span>

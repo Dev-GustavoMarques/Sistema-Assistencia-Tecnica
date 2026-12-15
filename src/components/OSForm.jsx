@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import Dialog from "./Dialog.jsx";
 import EquipForm from "./EquipForm.jsx";
 import GarantiaPDF from "./GarantiaPDF.jsx";
+import AvisoRepetido from "./AvisoRepetido.jsx";
 import ImpressaoOS from "./impressao/ImpressaoOS.jsx";
 import { useApp } from "../AppContext.jsx";
-import { aplicarSalvarOS, acharCliente, acharOrdem, definirGarantias, descEq, diasTotais, excluirOS, finalizarOS, reabrirOS, validarFinalizacao, valorFinal } from "../lib/regras.js";
+import { aplicarSalvarOS, acharCliente, clientesRepetidos, acharOrdem, definirGarantias, descEq, diasTotais, excluirOS, finalizarOS, reabrirOS, validarFinalizacao, valorFinal } from "../lib/regras.js";
 import { equipDoTipo, equipSalvo, formDeOS, novoEquip, paraForm, totalDoFormulario } from "../lib/formOS.js";
 import { marcarInvalido } from "../lib/feedback.js";
 import { dias, digitos, fmtTel, iso, moeda, norm, same, telValido, uid } from "../lib/utils.js";
@@ -207,10 +208,16 @@ function Corpo({ osId, idx, tipo, onFechar, onReabrir }) {
     qd = digitos(cliQ);
   const resultados = q || qd ? db.clientes.filter((c) => norm(c.nome).includes(q) || (qd && digitos(c.telefone).includes(qd))).slice(0, 6) : [];
 
-  function cadastrarCliente() {
+  async function cadastrarCliente() {
     const nome = novoCli.nome.trim(),
       tel = fmtTel(novoCli.tel);
     if (!nome || !telValido(tel)) return setErro("Informe nome e telefone com DDD: (xx) xxxxx-xxxx.");
+    // nome ou telefone iguais aos de outro cliente: pede confirmação antes de criar
+    const rep = clientesRepetidos(getDb().clientes, nome, tel);
+    if (rep.length) {
+      const r = await confirmar({ titulo: "Cliente já cadastrado?", ok: "Criar mesmo assim", texto: <AvisoRepetido repetidos={rep} /> });
+      if (!r.ok) return;
+    }
     const c = { id: uid(), nome, telefone: tel, criadoEm: iso() };
     update((d) => {
       d.clientes.push(c);
@@ -222,7 +229,8 @@ function Corpo({ osId, idx, tipo, onFechar, onReabrir }) {
 
   return (
     <div className="dlg">
-      <h3>{os ? `OS ${os.numero}` : `Nova OS (será a nº ${db.config.proximoNumero})`}</h3>
+      {/* título grande só com o número: na OS nova, é o número que ela vai receber ao salvar */}
+      <h3 className="of-titulo">OS {os ? os.numero : db.config.proximoNumero}</h3>
       <div className="linha" style={{ marginBottom: 4 }}>
         {os && <span className="mudo" style={{ fontStyle: "italic" }}>{os.finalizada ? `Finalizada · a OS durou ${dias(diasTotais(os))}` : `OS com ${dias(diasTotais(os))}`}</span>}
       </div>
@@ -290,8 +298,6 @@ function Corpo({ osId, idx, tipo, onFechar, onReabrir }) {
           + Adicionar outro equipamento
         </button>
       )}
-      <datalist id="dlEquip">{[...new Set([...db.catalogo.equipamentos.map((x) => x.nome), ...db.ordens.flatMap((o) => o.equipamentos.map((e) => e.equipamento)).filter(Boolean)])].map((n) => <option key={n} value={n} />)}</datalist>
-      <datalist id="dlMarca">{db.catalogo.marcas.map((m) => <option key={m.id} value={m.nome} />)}</datalist>
 
       <div style={{ marginTop: 12, fontWeight: 700 }}>{total != null ? `Total da OS: ${moeda(total)}` : ""}</div>
       <div className="erro">{erro}</div>

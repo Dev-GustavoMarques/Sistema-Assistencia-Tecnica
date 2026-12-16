@@ -3,7 +3,7 @@ import { vazio } from "./model.js";
 import { novoEquip } from "./formOS.js";
 import {
   ehProdutoNoEstoque, aplicarSalvarOS, calcRel, cancelarVenda, excluirOS, finalizarOS, gruposDaLista, migrarEstoqueParaProdutos, osParaAviso,
-  corDe, planoInsumos, reabrirOS, registrarVenda, textoAviso, validarFinalizacao, valorFinal, acharOrdem, dataSaida, intervaloPor,
+  corDe, planoInsumos, reabrirOS, registrarVenda, textoAviso, linkWhatsApp, validarFinalizacao, valorFinal, acharOrdem, dataSaida, intervaloPor,
 } from "./regras.js";
 
 // banco de teste: 1 cliente, 1 insumo (10 un., mínimo 4) e 1 produto (5 un., R$ 20,00)
@@ -219,6 +219,15 @@ describe("relatórios e avisos", () => {
     expect(t).toContain("Console Sony PS5");
     expect(t).toContain("nº 12");
     expect(t).toContain("33 dias");
+  });
+  it("link do WhatsApp: põe o 55, codifica a mensagem e recusa número sem DDD", () => {
+    expect(linkWhatsApp("(11) 98888-7777", "Olá, tudo bem?")).toBe("https://wa.me/5511988887777?text=Ol%C3%A1%2C%20tudo%20bem%3F");
+    expect(linkWhatsApp("(11) 3333-4444", "a")).toBe("https://wa.me/551133334444?text=a"); // 10 dígitos (fixo ou número antigo)
+    expect(linkWhatsApp("+55 11 98888-7777", "a")).toBe("https://wa.me/5511988887777?text=a"); // já tem o 55
+    expect(linkWhatsApp("011 98888-7777", "a")).toBe("https://wa.me/5511988887777?text=a"); // zero de discagem
+    expect(linkWhatsApp("98888-7777", "a")).toBeNull(); // sem DDD
+    expect(linkWhatsApp("", "a")).toBeNull();
+    expect(linkWhatsApp(null, "a")).toBeNull();
   });
 });
 

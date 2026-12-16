@@ -27,6 +27,17 @@ export default function Avisos() {
   // cards com animação: "Marquei como avisado" faz o card deslizar e encolher; trocar o filtro anima entrada e saída
   const cards = useComSaida(filtrada, (x) => x.o.id);
 
+  // Fila do "Avisar todos": OS da lista atual (respeita filtro e ordem) com telefone válido cuja conversa ainda
+  // não foi aberta nesta visita à aba. O navegador só deixa abrir UMA janela por clique (mais que isso é
+  // bloqueado como pop-up), então cada clique abre a próxima conversa da fila.
+  const [jaAbertos, setJaAbertos] = useState(() => new Set());
+  const fila = filtrada
+    .map(({ o, a }) => {
+      const c = acharCliente(db, o.clienteId);
+      return { o, a, link: c ? linkWhatsApp(c.telefone, textoAviso(db, o, a.eq, a.dias)) : null };
+    })
+    .filter((x) => x.link && !jaAbertos.has(String(x.o.id)));
+
   function salvarModelo() {
     const v = modelo.trim();
     if (!v) return msg("A mensagem não pode ficar vazia.", true);
@@ -56,7 +67,13 @@ export default function Avisos() {
   // Abre em outra aba para o sistema continuar aberto aqui.
   function abrirWhatsApp(o, a, link) {
     window.open(link, "_blank", "noopener,noreferrer");
+    setJaAbertos((s) => new Set(s).add(String(o.id))); // entra na lista de "já abertos" da fila do Avisar todos
     msg(`WhatsApp aberto com a mensagem da OS nº ${o.numero}. Depois de enviar, clique em "Marquei como avisado".`);
+  }
+
+  // Abre a próxima conversa da fila. Não marca nada como avisado: isso continua sendo seu, depois de enviar.
+  function avisarProximo() {
+    if (fila.length) abrirWhatsApp(fila[0].o, fila[0].a, fila[0].link);
   }
 
   function marcarAvisado(o) {
@@ -78,7 +95,7 @@ export default function Avisos() {
         </div>
       </div>
       <p className="mudo">
-        Clique em "Abrir no WhatsApp": a conversa do cliente abre com a mensagem pronta, é só conferir e enviar. Depois clique em
+        Clique em "Abrir no WhatsApp" (ou em "Avisar todos", que abre uma conversa por clique, na ordem da lista): a conversa do cliente abre com a mensagem pronta, é só conferir e enviar. Depois clique em
         "Marquei como avisado": a OS sai da lista por 30 dias.
       </p>
       {todas.length > 0 && (
@@ -90,6 +107,14 @@ export default function Avisos() {
           </Select>
           <FiltroEquip opcoes={equips} value={equipEf} onChange={setEquip} aria-label="Filtrar por equipamento" />
           <span className="mudo">{filtrada.length} de {todas.length} OS</span>
+          {/* Avisar todos: cada clique abre a próxima conversa; mostra quantas faltam */}
+          <button type="button" className="pequeno" disabled={!fila.length} onClick={avisarProximo}
+            title="Abre a conversa da próxima OS da lista, uma por clique (o navegador não deixa abrir todas de uma vez)">
+            {jaAbertos.size ? (fila.length ? `Próximo aviso (${fila.length} restantes)` : "Todos abertos") : `Avisar todos (${fila.length})`}
+          </button>
+          {jaAbertos.size > 0 && (
+            <button type="button" className="pequeno" onClick={() => setJaAbertos(new Set())} title="Volta a fila ao começo">Recomeçar fila</button>
+          )}
         </div>
       )}
       {cards.length ? (

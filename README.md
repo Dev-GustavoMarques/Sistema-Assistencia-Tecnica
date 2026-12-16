@@ -46,7 +46,8 @@ e guarda tudo no próprio computador de quem usa.
 - **Avisos de OS paradas:** lista as OS paradas há 30 dias ou mais e monta a mensagem para o cliente. O botão
   **Abrir no WhatsApp** abre a conversa do cliente (aplicativo ou WhatsApp Web) com a mensagem já escrita: é só conferir
   e enviar. O sistema **não envia nada sozinho**. O telefone precisa ter DDD; sem ele, o botão fica desativado e dá
-  para usar **Copiar mensagem**. A lista pode ser ordenada (parada há mais tempo, OS mais
+  para usar **Copiar mensagem**. O botão **Avisar todos** abre uma conversa por clique, na ordem da lista (o navegador bloqueia
+  abrir várias de uma vez), mostra quantas faltam e pula quem está sem DDD; não marca nada como avisado. A lista pode ser ordenada (parada há mais tempo, OS mais
   antigas, OS mais novas) e filtrada por tipo de equipamento ou aparelho.
 - **Anotações** livres e **ferramentas** (links úteis, como teste de controle).
 - **Leitor de controle PlayStation:** com um DualShock 4 ou DualSense ligado por USB, preenche número de série, cor,

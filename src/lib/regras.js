@@ -485,6 +485,16 @@ export function listaAvisos(db, { ordem = "parada", equip = "" } = {}) {
   const lista = todas.filter((x) => x.o.equipamentos.some((e) => casaEquip(e, equip))).sort((x, y) => cmp(x, y) || x.o.numero - y.o.numero);
   return { lista, todas: todas.map((x) => x.o) };
 }
+// Link do WhatsApp que abre a conversa com o cliente já com a mensagem escrita (wa.me).
+// O WhatsApp não envia nada sozinho: a pessoa ainda confere e aperta "enviar".
+// Telefone brasileiro com DDD (10 ou 11 dígitos) ganha o código do país 55; se já vier com 55 (12 ou 13
+// dígitos), fica como está. Sem DDD ou com tamanho estranho, devolve null (não dá para saber o número certo).
+export function linkWhatsApp(telefone, texto) {
+  let n = digitos(telefone).replace(/^0+/, ""); // tira zeros de discagem, ex.: "011 9..." ou "0 11 9..."
+  if (n.length === 10 || n.length === 11) n = "55" + n;
+  else if (!((n.length === 12 || n.length === 13) && n.startsWith("55"))) return null;
+  return `https://wa.me/${n}?text=${encodeURIComponent(texto ?? "")}`;
+}
 export function textoAviso(db, o, eq, dias) {
   const c = acharCliente(db, o.clienteId),
     nome = c ? c.nome.split(" ")[0] : "";

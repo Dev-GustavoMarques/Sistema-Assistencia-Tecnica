@@ -43,8 +43,10 @@ e guarda tudo no próprio computador de quem usa.
   condições de serviço cadastradas), comprovante de saída com termos de garantia, valores e data/hora de saída (da OS
   toda ou de um equipamento), relatório de OS e relatório de estoque. Ao gerar o PDF de saída, o sistema pergunta os
   **dias de garantia** de cada equipamento consertado (30, 60, 90, 180 ou 365; padrão 90) e grava o prazo escolhido.
-- **Avisos de OS paradas:** lista as OS paradas há 30 dias ou mais e monta a mensagem para o cliente. Você copia e
-  cola no WhatsApp; o sistema **não envia nada sozinho**. A lista pode ser ordenada (parada há mais tempo, OS mais
+- **Avisos de OS paradas:** lista as OS paradas há 30 dias ou mais e monta a mensagem para o cliente. O botão
+  **Abrir no WhatsApp** abre a conversa do cliente (aplicativo ou WhatsApp Web) com a mensagem já escrita: é só conferir
+  e enviar. O sistema **não envia nada sozinho**. O telefone precisa ter DDD; sem ele, o botão fica desativado e dá
+  para usar **Copiar mensagem**. A lista pode ser ordenada (parada há mais tempo, OS mais
   antigas, OS mais novas) e filtrada por tipo de equipamento ou aparelho.
 - **Anotações** livres e **ferramentas** (links úteis, como teste de controle).
 - **Leitor de controle PlayStation:** com um DualShock 4 ou DualSense ligado por USB, preenche número de série, cor,

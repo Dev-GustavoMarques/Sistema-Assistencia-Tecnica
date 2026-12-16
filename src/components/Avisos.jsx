@@ -1,13 +1,14 @@
 import { Select } from "./Campos.jsx";
 import { useEffect, useState } from "react";
 import { useApp } from "../AppContext.jsx";
-import { acharCliente, descEq, equipamentosConhecidos, listaAvisos, textoAviso } from "../lib/regras.js";
+import { acharCliente, descEq, equipamentosConhecidos, linkWhatsApp, listaAvisos, textoAviso } from "../lib/regras.js";
 import FiltroEquip from "./FiltroEquip.jsx";
 import { classeItem, useComSaida } from "./animacao.jsx";
 import { dias as diasTxt, iso } from "../lib/utils.js";
 
-// Aba "Avisos WhatsApp": lista OS paradas há 30+ dias. O sistema NÃO envia nada:
-// o usuário copia a mensagem, cola no WhatsApp e depois marca "Marquei como avisado".
+// Aba "Avisos WhatsApp": lista OS paradas há 30+ dias. O sistema NÃO envia nada sozinho:
+// "Abrir no WhatsApp" abre a conversa do cliente com a mensagem já escrita (a pessoa confere e envia);
+// "Copiar mensagem" fica de reserva (ex.: telefone sem DDD). Depois, "Marquei como avisado".
 export default function Avisos() {
   const { db, update, getDb, msg } = useApp();
   const [modelo, setModelo] = useState(db.config.modeloAviso);
@@ -51,6 +52,13 @@ export default function Avisos() {
     msg(`Mensagem da OS nº ${o.numero} copiada. Cole no WhatsApp e envie.`);
   }
 
+  // Abre a conversa do cliente no WhatsApp (aplicativo ou WhatsApp Web) com a mensagem pronta.
+  // Abre em outra aba para o sistema continuar aberto aqui.
+  function abrirWhatsApp(o, a, link) {
+    window.open(link, "_blank", "noopener,noreferrer");
+    msg(`WhatsApp aberto com a mensagem da OS nº ${o.numero}. Depois de enviar, clique em "Marquei como avisado".`);
+  }
+
   function marcarAvisado(o) {
     update((d) => {
       d.ordens.find((x) => String(x.id) === String(o.id)).avisadoEm = iso();
@@ -69,7 +77,10 @@ export default function Avisos() {
           </button>
         </div>
       </div>
-      <p className="mudo">Copie a mensagem, cole no WhatsApp e envie. Depois clique em "Marquei como avisado": a OS sai da lista por 30 dias.</p>
+      <p className="mudo">
+        Clique em "Abrir no WhatsApp": a conversa do cliente abre com a mensagem pronta, é só conferir e enviar. Depois clique em
+        "Marquei como avisado": a OS sai da lista por 30 dias.
+      </p>
       {todas.length > 0 && (
         <div className="card barra">
           <Select value={ordem} onChange={(e) => setOrdem(e.target.value)} aria-label="Ordenar avisos">
@@ -84,6 +95,8 @@ export default function Avisos() {
       {cards.length ? (
         cards.map(({ item: { o, a }, saindo }, i) => {
           const c = acharCliente(db, o.clienteId);
+          // link pronto do WhatsApp; null quando o telefone não serve (vazio ou sem DDD)
+          const link = c ? linkWhatsApp(c.telefone, textoAviso(db, o, a.eq, a.dias)) : null;
           return (
             <div className={`card ${classeItem(saindo, i)}`} key={o.id}>
               <strong>OS nº {o.numero}</strong> · {c ? c.nome : "(cliente removido)"}
@@ -96,6 +109,15 @@ export default function Avisos() {
               <div className="rodape">
                 <button type="button" className="pequeno" onClick={() => copiar(o, a)}>
                   Copiar mensagem
+                </button>
+                <button
+                  type="button"
+                  className="pequeno"
+                  disabled={!link}
+                  title={link ? "Abre a conversa do cliente com a mensagem já escrita" : "Telefone vazio ou sem DDD: use Copiar mensagem"}
+                  onClick={() => abrirWhatsApp(o, a, link)}
+                >
+                  Abrir no WhatsApp
                 </button>
                 <button type="button" className="primario pequeno" onClick={() => marcarAvisado(o)}>
                   Marquei como avisado

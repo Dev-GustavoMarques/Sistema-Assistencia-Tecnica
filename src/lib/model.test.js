@@ -15,13 +15,21 @@ describe("migrarOS", () => {
     const o = migrarOS({ id: 1, numero: 7, clienteId: 2, abertaEm: "2026-01-01T10:00:00Z", equipamento: "Console", marca: "Sony", modelo: "PS5", valor: 15000, pagamento: "Pix", status: "Consertado", relato: "Não liga" });
     expect(o.equipamentos).toHaveLength(1);
     const e = o.equipamentos[0];
-    expect(e).toMatchObject({ equipamento: "Console", modelo: "PS5", valor: 15000, pagamento: "Pix", status: "Consertado", relato: "Não liga", garantiaDias: 90, desconto: 0 });
+    expect(e).toMatchObject({ equipamento: "Console", modelo: "PS5", valor: 15000, pagamento: "Pix", status: "Pronto para retirada", relato: "Não liga", garantiaDias: 90, desconto: 0 });
     expect(e.insumos).toEqual([]);
     expect(o.equipamento).toBeUndefined();
   });
   it("completa campos que faltam em OS do formato novo, sem perder dados", () => {
     const o = migrarOS({ id: 1, numero: 1, equipamentos: [{ eid: 5, equipamento: "Controle", status: "Na bancada", cor: "Branco", garantiaDias: null }] });
     expect(o.equipamentos[0]).toMatchObject({ eid: 5, cor: "Branco", garantiaDias: null, modeloPlaca: "" });
+  });
+  it("converte os nomes antigos de status (e do histórico) para os atuais", () => {
+    const hist = [{ status: "Na bancada", em: "2026-01-01T10:00:00Z" }, { status: "Consertado", em: "2026-01-05T10:00:00Z" }];
+    const o = migrarOS({ id: 1, numero: 1, equipamentos: [{ eid: 1, status: "Não autorizado", historicoStatus: hist }, { eid: 2, status: "Na bancada" }, { eid: 3, status: "Sem conserto" }] });
+    expect(o.equipamentos.map((e) => e.status)).toEqual(["Recusado", "Em análise", "Sem conserto"]);
+    expect(o.equipamentos[0].historicoStatus.map((h) => h.status)).toEqual(["Em análise", "Pronto para retirada"]);
+    // formato antigo (status na OS inteira) também converte
+    expect(migrarOS({ id: 2, numero: 2, equipamento: "Console", status: "Consertado" }).equipamentos[0].status).toBe("Pronto para retirada");
   });
 });
 

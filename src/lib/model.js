@@ -1,7 +1,7 @@
 // Modelo de dados: como o "banco" é criado, limpo (sanitizado), migrado e guardado no navegador.
 
 import { logoValida } from "./logo.js";
-import { KEY, KEY_ANTIGA, STATUS, GARANTIA_OPCOES, PAGTO, MODELO_AVISO } from "../constants.js";
+import { KEY, KEY_ANTIGA, STATUS, STATUS_ANTIGOS, GARANTIA_OPCOES, PAGTO, MODELO_AVISO } from "../constants.js";
 import { uid, iso, norm, fmtTel, fmtCnpj, inteiro } from "./utils.js";
 import { sanitizarAtalhos } from "./atalhos.js";
 
@@ -166,11 +166,13 @@ export function migrarOS(o) {
   // formato antigo: relato, problema, serviço, valor, pagamento, insumos, técnico e status ficavam na OS inteira
   // eslint-disable-next-line no-unused-vars
   const { equipamento, marca, modelo, serie, corManual, relato, problema, servico, valor, pagamento, insumos, tecnicoId, status, statusAlteradoEm, historicoStatus, ...r } = o;
-  const stAntigo = STATUS.includes(status) ? status : STATUS[0],
+  // converte nomes antigos de status ("Na bancada", "Consertado"...) para os atuais
+  const nomeStatus = (s) => STATUS_ANTIGOS[s] ?? s;
+  const stAntigo = STATUS.includes(nomeStatus(status)) ? nomeStatus(status) : STATUS[0],
     stEm = statusAlteradoEm || base;
   const equipamentos = eq.map((e, i) => {
     const novo = e.status !== undefined,
-      st = novo ? (STATUS.includes(e.status) ? e.status : STATUS[0]) : stAntigo;
+      st = novo ? (STATUS.includes(nomeStatus(e.status)) ? nomeStatus(e.status) : STATUS[0]) : stAntigo;
     const v = novo ? e.valor : i === 0 ? valor : null,
       vn = v == null || v === "" ? null : Math.max(0, Math.round(+v));
     const dv = novo ? e.desconto : null,
@@ -202,7 +204,8 @@ export function migrarOS(o) {
       ...(atalhos ? { atalhos } : {}),
       status: st,
       statusAlteradoEm: (novo ? e.statusAlteradoEm : stEm) || base,
-      historicoStatus: arr(novo ? e.historicoStatus : i === 0 ? historicoStatus : []),
+      // o histórico também passa para os nomes novos
+      historicoStatus: arr(novo ? e.historicoStatus : i === 0 ? historicoStatus : []).map((h) => (h && typeof h === "object" ? { ...h, status: nomeStatus(h.status) } : h)),
     };
   });
   return { ...r, equipamentos };

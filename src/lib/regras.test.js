@@ -233,8 +233,21 @@ describe("lista de OS", () => {
     expect(gruposDaLista(d, { ...f, busca: "2" }).map((g) => g.o.numero)).toEqual([2]);
     expect(gruposDaLista(d, { ...f, busca: "98888" })).toHaveLength(2);
     expect(gruposDaLista(d, { ...f, status: "Consertado" })).toHaveLength(1);
-    expect(gruposDaLista(d, { ...f, equip: "controle" })).toHaveLength(1);
+    expect(gruposDaLista(d, { ...f, equip: "t:controle" })).toHaveLength(1);
     expect(gruposDaLista(d, { ...f, finalizadas: true })).toHaveLength(0);
+  });
+  it("busca pelo nº de série do aparelho, ignorando traços, espaços e maiúsculas", () => {
+    const d = base();
+    aplicarSalvarOS(d, formNova([eqForm({ serie: "AB-1234-XY" })]));
+    aplicarSalvarOS(d, formNova([eqForm({ serie: "ZZ9999" })]));
+    const f = { finalizadas: false, busca: "", status: "", equip: "", ordem: "numero", dir: "desc" };
+    expect(gruposDaLista(d, { ...f, busca: "ab1234" }).map((g) => g.o.numero)).toEqual([1]);
+    expect(gruposDaLista(d, { ...f, busca: "1234-xy" }).map((g) => g.o.numero)).toEqual([1]);
+    expect(gruposDaLista(d, { ...f, busca: "zz99" }).map((g) => g.o.numero)).toEqual([2]);
+    // menos de 4 caracteres não procura no serial: "2" continua sendo o nº da OS
+    expect(gruposDaLista(d, { ...f, busca: "2" }).map((g) => g.o.numero)).toEqual([2]);
+    // serial junto com nome do cliente
+    expect(gruposDaLista(d, { ...f, busca: "maria zz9999" }).map((g) => g.o.numero)).toEqual([2]);
   });
 });
 
@@ -267,5 +280,103 @@ describe("garantia escolhida no PDF de saída", () => {
     expect(definirGarantias(d, o.id, { [a.eid]: 45 })).toBe(0); // 45 não está na lista
     expect(a.garantiaDias).toBe(365);
     expect(definirGarantias(d, 999, { x: 30 })).toBe(0); // OS que não existe
+  });
+});
+
+import { clientesRepetidos } from "./regras.js";
+
+describe("clientes repetidos", () => {
+  const lista = [
+    { id: 1, nome: "José da Silva", telefone: "(11) 98888-1111" },
+    { id: 2, nome: "Ana Lima", telefone: "(11) 97777-2222" },
+  ];
+  it("acha nome igual sem ligar para acento, maiúscula e espaços", () => {
+    const r = clientesRepetidos(lista, "  jose  DA silva ", "(21) 90000-0000");
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ nome: true, telefone: false });
+    expect(r[0].c.id).toBe(1);
+  });
+  it("acha telefone igual mesmo escrito de outro jeito", () => {
+    const r = clientesRepetidos(lista, "Outra Pessoa", "11977772222");
+    expect(r.map((x) => x.c.id)).toEqual([2]);
+    expect(r[0]).toMatchObject({ nome: false, telefone: true });
+  });
+  it("na edição, o próprio cliente não conta", () => {
+    expect(clientesRepetidos(lista, "Ana Lima", "(11) 97777-2222", 2)).toHaveLength(0);
+    expect(clientesRepetidos(lista, "Ana Lima", "(11) 97777-2222", "2")).toHaveLength(0);
+  });
+  it("sem nada igual, devolve lista vazia", () => {
+    expect(clientesRepetidos(lista, "Carlos", "(31) 95555-3333")).toEqual([]);
+  });
+});
+
+import { casaEquip, equipamentosConhecidos } from "./regras.js";
+
+describe("filtro por equipamento (tipo ou aparelho)", () => {
+  it("lista tipos e aparelhos das OS e do catálogo, separados por grupo", () => {
+    const d = base();
+    d.catalogo.equipamentos.push({ id: 1, nome: "Notebook" });
+    aplicarSalvarOS(d, formNova([eqForm({ equipamento: "Console", aparelho: "PlayStation 5" })]));
+    const ops = equipamentosConhecidos(d);
+    expect(ops).toEqual([
+      ["t:console", "Console", "tipo"],
+      ["t:notebook", "Notebook", "tipo"],
+      ["a:playstation 5", "PlayStation 5", "aparelho"],
+    ]);
+    // só das OS indicadas (aba Avisos): o catálogo fica de fora
+    expect(equipamentosConhecidos(d, d.ordens).map((x) => x[0])).toEqual(["t:console", "a:playstation 5"]);
+  });
+  it("casa pelo tipo ou pelo aparelho", () => {
+    const e = { equipamento: "Console", aparelho: "PlayStation 5" };
+    expect(casaEquip(e, "")).toBe(true);
+    expect(casaEquip(e, "t:console")).toBe(true);
+    expect(casaEquip(e, "a:playstation 5")).toBe(true);
+    expect(casaEquip(e, "a:xbox series")).toBe(false);
+    expect(casaEquip({ equipamento: "Controle", aparelho: "" }, "t:console")).toBe(false);
+  });
+});
+
+import { listaAvisos } from "./regras.js";
+
+describe("filtros da aba Avisos", () => {
+  // OS parada há `parada` dias, aberta há `aberta` dias
+  const dia = (n) => new Date(Date.now() - n * 864e5).toISOString();
+  const os = (numero, aberta, parada, equipamento, aparelho = "") => ({
+    id: numero, numero, finalizada: false, abertaEm: dia(aberta),
+    equipamentos: [{ equipamento, aparelho, status: "Consertado", statusAlteradoEm: dia(parada) }],
+  });
+  function db() {
+    const d = vazio();
+    d.ordens = [os(1, 100, 40, "Console", "PlayStation 5"), os(2, 50, 90, "Controle", "DualSense"), os(3, 70, 35, "Console", "Xbox Series"), os(4, 10, 5, "Console")];
+    return d;
+  }
+  it("ordena por tempo parado (padrão), mais antigas ou mais novas", () => {
+    expect(listaAvisos(db()).lista.map((x) => x.o.numero)).toEqual([2, 1, 3]);
+    expect(listaAvisos(db(), { ordem: "antigas" }).lista.map((x) => x.o.numero)).toEqual([1, 3, 2]);
+    expect(listaAvisos(db(), { ordem: "novas" }).lista.map((x) => x.o.numero)).toEqual([2, 3, 1]);
+  });
+  it("filtra por tipo ou aparelho e devolve todas as elegíveis", () => {
+    const r = listaAvisos(db(), { equip: "t:console" });
+    expect(r.lista.map((x) => x.o.numero)).toEqual([1, 3]);
+    expect(r.todas.map((o) => o.numero)).toEqual([1, 2, 3]);
+    expect(listaAvisos(db(), { equip: "a:dualsense" }).lista.map((x) => x.o.numero)).toEqual([2]);
+  });
+});
+
+import { osDoCliente } from "./regras.js";
+
+describe("OS de um cliente", () => {
+  it("separa abertas e finalizadas, da mais nova para a mais antiga", () => {
+    const d = vazio();
+    d.ordens = [
+      { id: 1, numero: 1, clienteId: 7, finalizada: true, equipamentos: [] },
+      { id: 2, numero: 2, clienteId: 8, finalizada: false, equipamentos: [] },
+      { id: 3, numero: 3, clienteId: "7", finalizada: false, equipamentos: [] },
+      { id: 4, numero: 4, clienteId: 7, finalizada: false, equipamentos: [] },
+    ];
+    const r = osDoCliente(d, 7);
+    expect(r.abertas.map((o) => o.numero)).toEqual([4, 3]);
+    expect(r.finalizadas.map((o) => o.numero)).toEqual([1]);
+    expect(osDoCliente(d, 99)).toEqual({ abertas: [], finalizadas: [] });
   });
 });

@@ -2,7 +2,8 @@
 // Nada aqui mexe na tela; por isso é fácil testar (veja regras.test.js).
 
 import { STATUS, RETIRADOS, COR_STATUS, GARANTIA_OPCOES } from "../constants.js";
-import { uid, iso, norm, same, diasEntre, parseMoeda, ptSort, deInput, dataBR } from "./utils.js";
+import { uid, iso, norm, same, diasEntre, parseMoeda, ptSort, deInput, dataBR, digitos } from "./utils.js";
+import { ehControle } from "./catalogo.js";
 
 // ---------- buscas por id ----------
 export const acharCliente = (db, id) => db.clientes.find((c) => same(c.id, id));
@@ -13,7 +14,13 @@ export const acharProduto = (db, id) => db.produtos.find((i) => same(i.id, id));
 export const nomeIns = (db, x) => acharInsumo(db, x.insumoId)?.nome ?? x.nome;
 export const nomeProd = (db, x) => acharProduto(db, x.produtoId)?.nome ?? x.nome;
 
-export const descEq = (e) => [e.equipamento, e.marca, e.modelo].filter(Boolean).join(" ");
+// Descrição curta do equipamento. Com aparelho preenchido, ele já diz o tipo e a marca
+// ("PlayStation 5 CFI-1115A" em vez de "Console Sony PlayStation 5 CFI-1115A").
+// O modelo "." (usado no catálogo quando não há modelo, ex.: notebooks) não aparece.
+const textoModelo = (m) => (String(m ?? "").trim() === "." ? "" : m);
+// Em controles o modelo é o da placa (campo `modeloPlaca`), usado quando `modelo` está vazio.
+export const modeloDe = (e) => textoModelo(e.modelo) || (ehControle(e) ? e.modeloPlaca || "" : "");
+export const descEq = (e) => (e.aparelho ? [e.aparelho, modeloDe(e)] : [e.equipamento, e.marca, modeloDe(e)]).filter(Boolean).join(" ");
 export const equipResumo = (o) => o.equipamentos.map(descEq).join(" + ");
 
 // ---------- valores ----------
@@ -112,6 +119,7 @@ export function aplicarSalvarOS(db, form) {
       eid: f.eid,
       equipamento: f.equipamento.trim(),
       marca: f.marca.trim(),
+      aparelho: (f.aparelho || "").trim(),
       modelo: f.modelo.trim(),
       serie: f.serie.trim(),
       cor: (f.cor || "").trim(),
@@ -428,6 +436,29 @@ export function calcRel(db, ini, fim) {
   return { entradas, saidas, total, pag, nEqEnt: entradas.reduce((a, o) => a + o.equipamentos.length, 0), nOsSai: new Set(saidas.map((x) => x.o.id)).size };
 }
 
+// ---------- OS de um cliente (janela do cliente na aba Clientes) ----------
+// Separa em abertas e finalizadas, cada grupo da OS mais nova para a mais antiga (nº maior primeiro).
+export function osDoCliente(db, clienteId) {
+  const doCliente = db.ordens.filter((o) => same(o.clienteId, clienteId)).sort((a, b) => b.numero - a.numero);
+  return { abertas: doCliente.filter((o) => !o.finalizada), finalizadas: doCliente.filter((o) => o.finalizada) };
+}
+
+// ---------- clientes repetidos ----------
+// Nome comparado sem acento, sem diferença de maiúsculas e com espaços repetidos reduzidos a um,
+// para "José  da Silva" e "jose da silva" contarem como o mesmo nome.
+const nomeComparavel = (s) => norm(s).replace(/\s+/g, " ");
+// Clientes que já têm o mesmo nome OU o mesmo telefone do cadastro que está sendo salvo.
+// `ignorarId` é o próprio cliente (na edição ele não conta como repetido de si mesmo).
+// Devolve [{ c, nome, telefone }], com `nome`/`telefone` = true no que coincidiu.
+export function clientesRepetidos(clientes, nome, telefone, ignorarId = null) {
+  const n = nomeComparavel(nome),
+    t = digitos(telefone);
+  return clientes
+    .filter((c) => ignorarId == null || !same(c.id, ignorarId))
+    .map((c) => ({ c, nome: !!n && nomeComparavel(c.nome) === n, telefone: !!t && digitos(c.telefone) === t }))
+    .filter((x) => x.nome || x.telefone);
+}
+
 // ---------- avisos de OS paradas ----------
 // OS elegível: não finalizada, algum equipamento parado há 30+ dias e sem aviso nos últimos 30 dias
 export function osParaAviso(o) {
@@ -437,6 +468,22 @@ export function osParaAviso(o) {
   if (dias < 30) return null;
   if (o.avisadoEm && diasEntre(new Date(o.avisadoEm).getTime(), Date.now()) < 30) return null;
   return { eq, dias };
+}
+// Lista da aba Avisos, com filtro e ordem escolhidos na tela:
+//   ordem "parada" = parada há mais tempo primeiro (padrão) · "antigas" = aberta há mais tempo primeiro
+//   · "novas" = aberta mais recentemente primeiro. Empate: nº da OS.
+//   equip = chave de equipamentosConhecidos(); a OS entra se algum equipamento dela casar.
+// Devolve { lista: [{ o, a }], todas: [OS elegíveis sem o filtro de equipamento] }.
+export function listaAvisos(db, { ordem = "parada", equip = "" } = {}) {
+  const todas = db.ordens.map((o) => ({ o, a: osParaAviso(o) })).filter((x) => x.a);
+  const aberta = (x) => new Date(x.o.abertaEm).getTime() || 0;
+  const cmp = {
+    parada: (x, y) => y.a.dias - x.a.dias,
+    antigas: (x, y) => aberta(x) - aberta(y),
+    novas: (x, y) => aberta(y) - aberta(x),
+  }[ordem] || ((x, y) => y.a.dias - x.a.dias);
+  const lista = todas.filter((x) => x.o.equipamentos.some((e) => casaEquip(e, equip))).sort((x, y) => cmp(x, y) || x.o.numero - y.o.numero);
+  return { lista, todas: todas.map((x) => x.o) };
 }
 export function textoAviso(db, o, eq, dias) {
   const c = acharCliente(db, o.clienteId),
@@ -450,22 +497,55 @@ export function textoAviso(db, o, eq, dias) {
 }
 
 // ---------- lista de OS (filtros e busca) ----------
-export function equipamentosConhecidos(db) {
-  const m = new Map();
-  db.catalogo.equipamentos.forEach((e) => m.set(norm(e.nome), e.nome));
-  db.ordens.forEach((o) =>
+// Opções do filtro "equipamento": os tipos (Console, Controle...) e os aparelhos (PlayStation 5...).
+// Devolve [[chave, nome, grupo]], com chave "t:<tipo>" ou "a:<aparelho>" (texto normalizado) e
+// grupo "tipo" ou "aparelho", para a tela separar as duas listas.
+// `ordens`: de quais OS tirar os nomes. Sem ele, usa todas as OS e também o catálogo
+// (lista de OS); a aba Avisos passa só as OS da lista dela, para não oferecer filtro vazio.
+export function equipamentosConhecidos(db, ordens = null) {
+  const tipos = new Map(),
+    aparelhos = new Map();
+  const add = (m, nome) => {
+    if (nome && !m.has(norm(nome))) m.set(norm(nome), nome);
+  };
+  if (!ordens) {
+    db.catalogo.equipamentos.forEach((e) => add(tipos, e.nome));
+    (db.catalogo.aparelhos || []).forEach((a) => add(aparelhos, a.nome));
+  }
+  (ordens || db.ordens).forEach((o) =>
     o.equipamentos.forEach((e) => {
-      if (e.equipamento && !m.has(norm(e.equipamento))) m.set(norm(e.equipamento), e.equipamento);
+      add(tipos, e.equipamento);
+      add(aparelhos, e.aparelho);
     }),
   );
-  return [...m.entries()].sort((a, b) => ptSort(a[1], b[1]));
+  const lista = (m, p, grupo) => [...m.entries()].sort((a, b) => ptSort(a[1], b[1])).map(([k, n]) => [p + k, n, grupo]);
+  return [...lista(tipos, "t:", "tipo"), ...lista(aparelhos, "a:", "aparelho")];
 }
+// O equipamento passa no filtro? (chave vinda de equipamentosConhecidos; "" = todos)
+export function casaEquip(e, chave) {
+  if (!chave) return true;
+  if (chave.startsWith("a:")) return norm(e.aparelho) === chave.slice(2);
+  return norm(e.equipamento) === chave.replace(/^t:/, "");
+}
+// Busca da lista de OS. Cada palavra digitada precisa casar com algum campo:
+// - só números: nº da OS ou telefone do cliente;
+// - texto: nome do cliente;
+// - e, com 4 caracteres ou mais, o nº de série de qualquer equipamento da OS.
+// O serial é comparado sem espaços, traços e pontos ("S01-F12" acha "s01f12"), porque
+// cada um digita de um jeito. O mínimo de 4 caracteres evita que buscar "12" (nº de OS)
+// traga todas as OS cujo serial tenha "12" no meio.
+const soAlfaNum = (s) => norm(s).replace(/[^a-z0-9]/g, "");
 export function casaBusca(db, o, q) {
   const tokens = norm(q).split(/\s+/).filter((t) => t && t !== "os" && t !== "#");
   const c = acharCliente(db, o.clienteId),
     nome = norm(c ? c.nome : ""),
     tel = String(c ? c.telefone : "").replace(/\D/g, "");
-  return tokens.every((t) => (/^\d+$/.test(t) ? String(o.numero).includes(t) || tel.includes(t) : nome.includes(t)));
+  const series = o.equipamentos.map((e) => soAlfaNum(e.serie)).filter(Boolean);
+  return tokens.every((t) => {
+    const s = soAlfaNum(t);
+    if (s.length >= 4 && series.some((x) => x.includes(s))) return true;
+    return /^\d+$/.test(t) ? String(o.numero).includes(t) || tel.includes(t) : nome.includes(t);
+  });
 }
 // Monta os grupos (uma OS + seus equipamentos que passam nos filtros), já ordenados
 export function gruposDaLista(db, { finalizadas, busca, status, equip, ordem, dir }) {
@@ -477,7 +557,7 @@ export function gruposDaLista(db, { finalizadas, busca, status, equip, ordem, di
       const itens = [];
       o.equipamentos.forEach((e, i) => {
         if (status && e.status !== status) return;
-        if (equip && norm(e.equipamento) !== equip) return;
+        if (!casaEquip(e, equip)) return;
         itens.push({ e, i });
       });
       if (itens.length) grupos.push({ o, itens });

@@ -17,7 +17,24 @@ e guarda tudo no próprio computador de quem usa.
 - **Produtos para revenda:** itens com preço de venda, vendidos junto do serviço (dentro da OS) ou em **vendas avulsas**.
 - **Baixa automática no estoque:** ao salvar uma OS, os insumos e produtos usados saem do estoque. Se a OS for editada
   ou excluída, a diferença volta (estorno), sempre registrada no histórico.
-- **Clientes e cadastros:** clientes com telefone, equipamentos, marcas e modelos. Na aba **Configurações** ficam os
+- **Busca de OS:** por cliente, nº da OS, telefone ou **número de série** do aparelho (a partir de 4 caracteres;
+  traços, espaços e maiúsculas não importam). O filtro de equipamento separa **tipo** (Console, Controle…) e **aparelho**
+  (PlayStation 5…).
+- **Clientes:** clicar num cliente abre a janela dele com todas as OS, **em aberto e finalizadas**; clicar numa OS abre
+  a OS por cima e, ao fechá-la, volta para o cliente. Ao cadastrar um cliente (na aba ou dentro da OS) com **nome ou
+  telefone já existentes**, o sistema mostra quem já está cadastrado e pede confirmação antes de criar outro.
+- **Catálogo em 4 níveis (aba Cadastros):** **Equipamento** (tipo: Console, Controle, Notebook…) › **Marca** ›
+  **Aparelho** (PlayStation 5, DualSense, Dell Inspiron…) › **Modelo** (CFI-1115A, BDM-030…), em 4 colunas lado a lado.
+  Sem nada selecionado, tudo aparece; clicar num item filtra as colunas seguintes (o equipamento mostra só as marcas,
+  aparelhos e modelos dele; a marca, só os aparelhos dela; o aparelho, só os modelos dele). Coluna filtrada tem o botão
+  **Todos**, para ver tudo mesmo com a seleção. O **+** de cada coluna adiciona ali. Use **"."** como modelo quando o
+  aparelho não tiver um (ex.: notebooks).
+  Na OS, os quatro campos abrem uma lista de sugestões que filtra enquanto você digita (setas e Enter também
+  funcionam). Cada campo sugere só o que combina com os anteriores, e escolher o aparelho preenche o tipo e a marca.
+  Dá para digitar algo fora do catálogo. Em **controles**, o modelo é o da placa: aparece um campo **Modelo** só
+  (no lugar de "Modelo da placa"), com as sugestões do catálogo. Backups antigos (3 níveis) são convertidos ao
+  importar: os "modelos" antigos viram aparelhos.
+- **Cadastros da loja:** Na aba **Configurações** ficam os
   técnicos, o nome e o **CNPJ da loja** e as **condições de serviço** do comprovante de entrada (uma por linha). Esses dados saem nos
   comprovantes e ficam salvos no navegador, não no código; entram no backup.
 - **Relatórios:** OS que entraram e equipamentos que saíram por dia, semana, mês ou período, com valores por forma de
@@ -27,7 +44,8 @@ e guarda tudo no próprio computador de quem usa.
   toda ou de um equipamento), relatório de OS e relatório de estoque. Ao gerar o PDF de saída, o sistema pergunta os
   **dias de garantia** de cada equipamento consertado (30, 60, 90, 180 ou 365; padrão 90) e grava o prazo escolhido.
 - **Avisos de OS paradas:** lista as OS paradas há 30 dias ou mais e monta a mensagem para o cliente. Você copia e
-  cola no WhatsApp; o sistema **não envia nada sozinho**.
+  cola no WhatsApp; o sistema **não envia nada sozinho**. A lista pode ser ordenada (parada há mais tempo, OS mais
+  antigas, OS mais novas) e filtrada por tipo de equipamento ou aparelho.
 - **Anotações** livres e **ferramentas** (links úteis, como teste de controle).
 - **Leitor de controle PlayStation:** com um DualShock 4 ou DualSense ligado por USB, preenche número de série, cor,
   modelo da placa e endereço Bluetooth.

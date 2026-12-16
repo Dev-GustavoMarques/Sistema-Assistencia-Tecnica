@@ -11,6 +11,7 @@ export const novoEquip = () => ({
   eid: uid(),
   equipamento: "",
   marca: "",
+  aparelho: "",
   modelo: "",
   serie: "",
   cor: "",

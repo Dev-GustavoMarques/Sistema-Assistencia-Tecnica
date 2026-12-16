@@ -3,7 +3,7 @@ import { vazio } from "./model.js";
 import { novoEquip } from "./formOS.js";
 import {
   ehProdutoNoEstoque, aplicarSalvarOS, calcRel, cancelarVenda, excluirOS, finalizarOS, gruposDaLista, migrarEstoqueParaProdutos, osParaAviso,
-  planoInsumos, reabrirOS, registrarVenda, textoAviso, validarFinalizacao, valorFinal, acharOrdem, dataSaida, intervaloPor,
+  corDe, planoInsumos, reabrirOS, registrarVenda, textoAviso, validarFinalizacao, valorFinal, acharOrdem, dataSaida, intervaloPor,
 } from "./regras.js";
 
 // banco de teste: 1 cliente, 1 insumo (10 un., mínimo 4) e 1 produto (5 un., R$ 20,00)
@@ -104,6 +104,15 @@ describe("finalizar, reabrir e excluir", () => {
     expect(validarFinalizacao(b)).toMatch(/Informe valor e método de pagamento/);
     const { os } = osRetirada();
     expect(validarFinalizacao(os)).toBeNull();
+  });
+  it("descartado encerra o equipamento: libera a finalização, fica sem cor e conta como saída", () => {
+    const d = base();
+    const os = aplicarSalvarOS(d, formNova([eqForm({ status: "Consertado e retirado", valorTxt: "100,00", pagamento: "Pix" }), eqForm({ status: "Descartado" })])).os;
+    expect(validarFinalizacao(os)).toBeNull();
+    expect(corDe(os, os.equipamentos[1])).toBe("nenhuma");
+    // relatório de saídas: o retirado e o descartado aparecem
+    const r = calcRel(d, 0, Date.now() + 1000);
+    expect(r.saidas.map((x) => x.e.status).sort()).toEqual(["Consertado e retirado", "Descartado"]);
   });
   it("finaliza e reabre (reabrir zera os dias no status e registra a nota)", () => {
     const { d, os } = osRetirada();

@@ -45,14 +45,17 @@ e guarda tudo no próprio computador de quem usa.
    K-Silver ou TMR. As frases ficam em `src/data/frasesControle.js`, para editar.
 1. Cadastre o cliente (ou escolha um existente) e adicione os equipamentos que ele deixou, com os acessórios.
 2. O equipamento começa **Na bancada**. Conforme o serviço anda, o status muda:
-   *Aguardando aprovação → Orçamento aprovado → Consertado* (ou *Não autorizado* / *Sem conserto*).
+   *Aguardando aprovação → Orçamento aprovado → Consertado* (ou *Não autorizado* / *Sem conserto*). Se o aparelho
+   não for devolvido ao cliente (abandonado ou descartado a pedido dele), use **Descartado**.
 3. Os insumos usados e produtos vendidos são adicionados ao equipamento e **saem do estoque ao salvar**.
 4. Quando o cliente busca o aparelho, o status vira um dos três **"… e retirado"**.
-5. Com todos os equipamentos retirados (e valor e pagamento informados nos consertados), a OS pode ser **finalizada**.
+5. Com todos os equipamentos retirados ou descartados (e valor e pagamento informados nos consertados), a OS pode ser
+   **finalizada**. O equipamento descartado conta como saída nos relatórios e no comprovante de saída.
    Ela vai para "OS finalizadas" e a contagem de dias congela. Uma OS finalizada pode ser **reaberta**.
 
 As cores da lista seguem o status: azul (na bancada), amarelo (aguardando aprovação), verde claro (orçamento aprovado),
-verde escuro (consertado), vermelho (não autorizado / sem conserto) e cinza (finalizada).
+verde escuro (consertado), vermelho (não autorizado / sem conserto) e cinza (finalizada). Os retirados e o
+descartado ficam sem cor.
 
 ## Onde ficam os dados (importante)
 

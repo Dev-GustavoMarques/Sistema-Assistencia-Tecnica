@@ -173,10 +173,11 @@ export function aplicarSalvarOS(db, form) {
 }
 
 // Confere se a OS pode ser finalizada. Devolve mensagem de erro ou null.
+// Todo equipamento precisa estar encerrado: retirado ("… e retirado") ou "Descartado".
 export function validarFinalizacao(o) {
   const rot = (i) => (o.equipamentos.length > 1 ? `equipamento ${i + 1}` : "o equipamento");
   const pend = o.equipamentos.map((e, i) => [e, i]).filter(([e]) => !RETIRADOS.includes(e.status));
-  if (pend.length) return `Para finalizar, todos precisam estar retirados (status “… e retirado”). Faltam: ${pend.map(([, i]) => rot(i)).join(", ")}.`;
+  if (pend.length) return `Para finalizar, todos precisam estar retirados (status “… e retirado”) ou descartados. Faltam: ${pend.map(([, i]) => rot(i)).join(", ")}.`;
   const sem = o.equipamentos.map((e, i) => [e, i]).filter(([e]) => e.status === "Consertado e retirado" && (e.valor == null || !e.pagamento));
   if (sem.length) return `Informe valor e método de pagamento: ${sem.map(([, i]) => rot(i)).join(", ")}.`;
   return null;

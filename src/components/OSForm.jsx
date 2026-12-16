@@ -278,8 +278,18 @@ function Corpo({ osId, idx, tipo, onFechar, onReabrir }) {
             </Recolhivel>
           </div>
         )}
-        <label htmlFor="fAcess">Acessórios deixados (vale para a OS toda: carregador, cabo, capa…)</label>
-        <input id="fAcess" placeholder="Ex.: carregador, 1 controle. Vazio = nada deixado" value={form.acessorios} onChange={(e) => setForm((f) => ({ ...f, acessorios: e.target.value }))} />
+        {/* acessórios (vale para a OS toda) ocupam metade da largura; ao lado fica o "já pagou".
+            O "já pagou" daqui vale para todos os equipamentos: marcado quando todos estão pagos.
+            Com mais de um equipamento, cada um também tem o seu, dentro do bloco dele. */}
+        <div className="of-acess">
+          <div>
+            <label htmlFor="fAcess">Acessórios deixados</label>
+            <input id="fAcess" placeholder="Ex.: carregador, 1 controle" value={form.acessorios} onChange={(e) => setForm((f) => ({ ...f, acessorios: e.target.value }))} />
+          </div>
+          <label className="linha of-pago">
+            <input type="checkbox" checked={form.equips.length > 0 && form.equips.every((x) => x.pago)} onChange={(ev) => setForm((f) => ({ ...f, equips: f.equips.map((x) => ({ ...x, pago: ev.target.checked })) }))} style={{ width: "auto" }} /> Já foi pago
+          </label>
+        </div>
       </fieldset>
 
       <label style={{ marginTop: 10 }}>Equipamentos</label>

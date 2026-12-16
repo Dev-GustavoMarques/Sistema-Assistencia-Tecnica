@@ -31,7 +31,8 @@ export default function AtalhosControle({ e, i, setEq, travado }) {
   const modelo = (id, m) => aplicar(escolherModelo(e, id, m));
 
   const secao = (titulo, grupos, dica) => (
-    <details open className="at-secao">
+    // recolhidas por padrão: a pessoa abre só a que precisa
+    <details className="at-secao">
       <summary>
         {titulo} <span className="mudo">{contarMarcados(at, grupos) ? `· ${contarMarcados(at, grupos)} marcado(s)` : ""}</span>
         <span className="nota" style={{ display: "block", margin: 0 }}>{dica}</span>

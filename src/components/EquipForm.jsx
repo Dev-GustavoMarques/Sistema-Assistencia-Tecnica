@@ -69,11 +69,11 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
     setEq(i, { produtos: j ? e.produtos.map((x) => (x === j ? { ...x, quantidade: x.quantidade + q } : x)) : [...e.produtos, { produtoId: it.id, nome: it.nome, quantidade: q, precoUnit: it.precoVenda }] });
   }
 
-  // Lê serial, cor, placa e Bluetooth de um controle PlayStation ligado por USB (WebHID)
+  // Lê serial, cor e modelo da placa de um controle PlayStation ligado por USB (WebHID)
   async function lerControle() {
     setLendo(true);
     try {
-      const { modelo, serial, cor, modeloPlaca, enderecoBluetooth } = await lerControleConectado();
+      const { modelo, serial, cor, modeloPlaca } = await lerControleConectado();
       const p = { serie: serial };
       // o leitor diz "DualShock 4 (V2)": no catálogo o aparelho é "DualShock 4"
       const aparelho = modelo.replace(/\s*\(V\d\)$/, "");
@@ -81,7 +81,6 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
       // só sobrescreve se a leitura trouxe valor
       if (cor) p.cor = cor;
       if (modeloPlaca) p.modeloPlaca = modeloPlaca;
-      if (enderecoBluetooth) p.enderecoBluetooth = enderecoBluetooth;
       setEq(i, p);
       msg(`Lido: ${modelo}, serial ${serial}${cor ? ", cor " + cor : ""}.`);
     } catch (err) {
@@ -144,7 +143,7 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
               {lendo ? "Conectando..." : "Ler controle conectado"}
             </button>
           </div>
-          <div className="grid3">
+          <div className="grid2">
             {campo("Cor", "cor")}
             {/* controle: o modelo da placa É o modelo (BDM-030...), com as sugestões do catálogo */}
             {controle ? (
@@ -152,7 +151,6 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
             ) : (
               campo("Modelo da placa", "modeloPlaca")
             )}
-            {campo("Endereço Bluetooth", "enderecoBluetooth")}
           </div>
           <label>Técnico responsável</label>
           <Select value={e.tecnicoId ?? ""} onChange={(ev) => setEq(i, { tecnicoId: ev.target.value })}>
@@ -182,7 +180,12 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
             </div>
           </div>
 
-          <label>Produto levado junto (opcional)</label>
+          {/* Produtos e insumos numa seção só, recolhida por padrão (a maioria das OS não usa nenhum) */}
+          <details className="eq-itens">
+            <summary>
+              Produto levado e insumos usados <span className="mudo">{e.produtos.length + e.insumos.length ? `· ${e.produtos.length} produto(s), ${e.insumos.length} insumo(s)` : "(opcional)"}</span>
+            </summary>
+          <label>Produto levado junto</label>
           <div className="grid3">
             <Select value={prodEf} onChange={(ev) => setProdSel(ev.target.value)}>
               {produtos.length ? produtos.map((x) => <option key={x.id} value={x.id}>{x.nome} · {moeda(x.precoVenda)} (estoque {x.quantidade})</option>) : <option value="">Sem produtos cadastrados (ver Cadastros)</option>}
@@ -198,23 +201,10 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
                 <button type="button" className="pequeno perigo" onClick={() => onRemoverItem("produto", x)}>Remover</button>
               </span>
             </div>
-          )) : <div className="mudo an-entra" style={{ fontSize: 13, marginTop: 4 }}>Nenhum produto neste equipamento.</div>}
+          )) : <div className="mudo an-entra" style={{ fontSize: 13, marginTop: 4 }}>Nenhum produto.</div>}
 
-          <label className="linha" style={{ gap: 8, marginTop: 8 }}>
-            <input type="checkbox" checked={e.pago} onChange={(ev) => setEq(i, { pago: ev.target.checked })} style={{ width: "auto" }} /> Cliente já pagou
-          </label>
-          {/* garantia só aparece quando o status é "Consertado e retirado": entra e sai expandindo */}
-          <Recolhivel aberto={e.status === "Consertado e retirado"} desmontar>
-            <>
-              <label>Garantia</label>
-              <Select value={e.garantiaDias == null ? "" : String(e.garantiaDias)} onChange={(ev) => setEq(i, { garantiaDias: ev.target.value === "" ? null : +ev.target.value })} className="garantia">
-                {GARANTIA_OPCOES.map((d) => <option key={d} value={d}>{d} dias{d === 90 ? " (padrão)" : ""}</option>)}
-                <option value="">Sem garantia</option>
-              </Select>
-            </>
-          </Recolhivel>
 
-          <label>Insumos usados (opcional)</label>
+          <label>Insumos usados</label>
           <div className="grid3">
             <Select value={insEf} onChange={(ev) => setInsSel(ev.target.value)}>
               {gruposOrd.length ? gruposOrd.map(([k, l]) => (
@@ -239,7 +229,25 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
                 <button type="button" className="pequeno perigo" onClick={() => onRemoverItem("insumo", x)}>Remover</button>
               </span>
             </div>
-          )) : <div className="mudo an-entra" style={{ fontSize: 13, marginTop: 4 }}>Nenhum insumo neste equipamento.</div>}
+          )) : <div className="mudo an-entra" style={{ fontSize: 13, marginTop: 4 }}>Nenhum insumo.</div>}
+          </details>
+
+          {/* com mais de um equipamento, cada um tem o seu "já pagou" (com um só, ele fica ao lado dos acessórios, no alto da OS) */}
+          {total > 1 && (
+            <label className="linha" style={{ gap: 8, marginTop: 8 }}>
+              <input type="checkbox" checked={e.pago} onChange={(ev) => setEq(i, { pago: ev.target.checked })} style={{ width: "auto" }} /> Cliente já pagou
+            </label>
+          )}
+          {/* garantia só aparece quando o status é "Consertado e retirado": entra e sai expandindo */}
+          <Recolhivel aberto={e.status === "Consertado e retirado"} desmontar>
+            <>
+              <label>Garantia</label>
+              <Select value={e.garantiaDias == null ? "" : String(e.garantiaDias)} onChange={(ev) => setEq(i, { garantiaDias: ev.target.value === "" ? null : +ev.target.value })} className="garantia">
+                {GARANTIA_OPCOES.map((d) => <option key={d} value={d}>{d} dias{d === 90 ? " (padrão)" : ""}</option>)}
+                <option value="">Sem garantia</option>
+              </Select>
+            </>
+          </Recolhivel>
 
           <label>Status</label>
           <Select value={e.status} onChange={(ev) => setEq(i, { status: ev.target.value })}>
@@ -252,7 +260,8 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
             Histórico: {hist.map((h) => `${fmtData(h.em)} — ${h.status}${h.nota ? " (" + h.nota + ")" : ""}`).join(" · ")}
           </div>
         )}
-        {podePDF && (
+        {/* PDF só deste equipamento: só faz sentido quando a OS tem mais de um */}
+        {podePDF && total > 1 && (
           <div className="linha" style={{ marginTop: 10 }}>
             <button type="button" className="pequeno" onClick={() => onPdf("entrada")}>PDF de entrada (só este)</button>
             <button type="button" className="pequeno" onClick={() => onPdf("saida")}>PDF de saída (só este)</button>
@@ -264,7 +273,7 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
 }
 
 // Campo de texto com rótulo que pisca em azul quando o valor muda sem a pessoa digitar
-// (ex.: o leitor de controle preenche cor, placa e Bluetooth).
+// (ex.: o leitor de controle preenche série, cor e placa).
 function CampoAuto({ id, rotulo, value, onChange }) {
   const p = usePiscaAuto(value);
   return (

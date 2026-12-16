@@ -1,5 +1,6 @@
 // Modelo de dados: como o "banco" é criado, limpo (sanitizado), migrado e guardado no navegador.
 
+import { logoValida } from "./logo.js";
 import { KEY, KEY_ANTIGA, STATUS, GARANTIA_OPCOES, PAGTO, MODELO_AVISO } from "../constants.js";
 import { uid, iso, norm, fmtTel, fmtCnpj, inteiro } from "./utils.js";
 import { sanitizarAtalhos } from "./atalhos.js";
@@ -20,6 +21,7 @@ export const vazio = () => ({
     proximoVenda: 1,
     nomeLoja: "",
     cnpj: "",
+    logo: "",
     condicoesEntrada: "", // uma condição por linha; fica só no navegador (não vai para o código público)
     lembretes: ["12:00", "17:00"],
     ultimoBackupEm: null,
@@ -186,7 +188,6 @@ export function migrarOS(o) {
       serie: t(e.serie),
       cor: t(e.cor),
       modeloPlaca: t(e.modeloPlaca),
-      enderecoBluetooth: t(e.enderecoBluetooth),
       tecnicoId: (novo ? e.tecnicoId : tecnicoId) ?? null,
       relato: t(novo ? e.relato : i === 0 ? relato : ""),
       problema: t(novo ? e.problema : i === 0 ? problema : ""),
@@ -251,6 +252,7 @@ export function normalizar(d) {
     proximoVenda: Math.max(1, Math.floor(+c.proximoVenda || 1), ...v.vendas.map((x) => x.numero + 1)),
     nomeLoja: String(c.nomeLoja ?? ""),
     cnpj: fmtCnpj(c.cnpj),
+    logo: logoValida(c.logo), // imagem da loja nos comprovantes ("" = sem logo)
     condicoesEntrada: typeof c.condicoesEntrada === "string" ? c.condicoesEntrada.slice(0, 4000) : "",
     lembretes: l,
     ultimoBackupEm: c.ultimoBackupEm || null,

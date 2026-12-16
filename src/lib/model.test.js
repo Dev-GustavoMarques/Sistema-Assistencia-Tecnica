@@ -21,7 +21,7 @@ describe("migrarOS", () => {
   });
   it("completa campos que faltam em OS do formato novo, sem perder dados", () => {
     const o = migrarOS({ id: 1, numero: 1, equipamentos: [{ eid: 5, equipamento: "Controle", status: "Na bancada", cor: "Branco", garantiaDias: null }] });
-    expect(o.equipamentos[0]).toMatchObject({ eid: 5, cor: "Branco", garantiaDias: null, modeloPlaca: "", enderecoBluetooth: "" });
+    expect(o.equipamentos[0]).toMatchObject({ eid: 5, cor: "Branco", garantiaDias: null, modeloPlaca: "" });
   });
 });
 

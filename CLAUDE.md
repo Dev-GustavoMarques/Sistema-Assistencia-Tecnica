@@ -31,12 +31,16 @@ React 19 + Vite, testes com Vitest, dados no localStorage do navegador, publicad
   menos tokens enquanto o visual ainda está sendo decidido.
 - As cores do sistema são variáveis em `src/styles.css` (`:root`). Não trocar a paleta sem pedido: isso é uma etapa futura.
 - Em exemplos de design, priorizar modo escuro. Nada de fundo branco.
+- **Para toda mudança visual, sempre estilize:** animação de entrada e de saída para o que aparece e some (itens de lista,
+  avisos, blocos), expandir/recolher animado para o que abre e fecha, e listas de seleção estilizadas (o `Select` de
+  `Campos.jsx` e o `CampoSugestao`, nunca o `<select>`/`<datalist>` do navegador). Aplique também aos elementos
+  semelhantes. Use as peças de `src/components/animacao.jsx` e as classes `an-` de `src/estilo.css`.
 - Impressão: A4 no Windows, pelo navegador (comprovantes e relatórios).
 
 ## Código
 - As regras (estoque, OS, relatórios) ficam em `src/lib/`, sem nada de tela, e têm testes em `*.test.js`.
 - Telas ficam em `src/components/`.
-- Classes novas de CSS usam prefixo para não colidir: `cp-` no comprovante, `at-` nos atalhos. Não reutilize `.os`, `.seg` nem `.chip`.
+- Classes novas de CSS usam prefixo para não colidir: `cp-` no comprovante, `at-` nos atalhos, `an-` nas animações, `ls-` no Select. Não reutilize `.os`, `.seg` nem `.chip`.
 - Comente todo o código em português, explicando o que cada parte faz e por quê: componentes, funções, regras, estilos, testes, scripts, workflows de CI e arquivos de automação. Ao alterar um trecho, mantenha os comentários dele corretos.
 
 ## Como trabalhar com o usuário

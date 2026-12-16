@@ -1,4 +1,6 @@
+import { Fragment } from "react";
 import { useApp } from "../AppContext.jsx";
+import { Recolhivel, classeItem, useComSaida } from "./animacao.jsx";
 import { Select } from "./Campos.jsx";
 import FiltroEquip from "./FiltroEquip.jsx";
 import { STATUS } from "../constants.js";
@@ -14,6 +16,8 @@ export default function OSList({ finalizadas, filtros, setFiltros, onAbrir }) {
   // se o filtro escolhido deixou de existir, volta para "todos"
   const equipEf = equips.some(([k]) => k === filtros.equip) ? filtros.equip : "";
   const grupos = gruposDaLista(db, { finalizadas, busca: filtros.busca, status: filtros.status, equip: equipEf, ordem: filtros.ordem, dir: filtros.dir });
+  // cartões com animação: entram deslizando ao aparecer (busca, filtro) e encolhem ao sair
+  const lista = useComSaida(grupos, (g) => g.o.id);
 
   function alternarGrupo(id) {
     setFiltros((f) => {
@@ -23,7 +27,10 @@ export default function OSList({ finalizadas, filtros, setFiltros, onAbrir }) {
     });
   }
 
-  function Cartao({ o, e, i }) {
+  // Cartao e Grupo são chamados como funções (cartao(...)), não como <Componente />: por serem criados
+  // dentro de OSList, como componente seriam recriados do zero a cada atualização, o que reiniciaria
+  // as animações (o grupo não conseguiria recolher animando) e deixaria a lista mais pesada.
+  function cartao({ o, e, i }) {
     const c = acharCliente(db, o.clienteId),
       cor = corDe(o, e),
       multi = o.equipamentos.length > 1;
@@ -50,7 +57,7 @@ export default function OSList({ finalizadas, filtros, setFiltros, onAbrir }) {
     );
   }
 
-  function Grupo({ o, itens }) {
+  function grupo({ o, itens }) {
     const c = acharCliente(db, o.clienteId),
       aberto = filtros.abertos.has(String(o.id)),
       cor = o.finalizada ? "cinza" : "nenhuma";
@@ -73,7 +80,8 @@ export default function OSList({ finalizadas, filtros, setFiltros, onAbrir }) {
           onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); alternarGrupo(String(o.id)); } }}
         >
           <div className="os-top">
-            <span className="seta">{aberto ? "▾" : "▸"}</span>
+            {/* setinha gira ao abrir (CSS .grupo-h[aria-expanded]) */}
+            <span className="seta">▸</span>
             <strong>OS {o.numero}</strong>
             <span className="mudo">{cont}</span>
             <span className="pontos">{itens.map(({ e }) => <span key={e.eid} className={`ponto c-${corDe(o, e)}`} title={e.status} />)}</span>
@@ -82,7 +90,10 @@ export default function OSList({ finalizadas, filtros, setFiltros, onAbrir }) {
           <div>{c ? c.nome : "(cliente removido)"} · <span className="mudo">{c ? c.telefone : ""}</span></div>
           <div className="dias">{o.finalizada ? `Finalizada · a OS durou ${dias(diasTotais(o))}` : `OS com ${dias(diasTotais(o))}`}</div>
         </div>
-        {aberto && <div className="grupo-corpo">{itens.map((it) => <Cartao key={it.e.eid} o={o} e={it.e} i={it.i} />)}</div>}
+        {/* corpo do grupo: expande e recolhe animando; fechado, sai da tela (listas grandes ficam leves) */}
+        <Recolhivel aberto={aberto} desmontar>
+          <div className="grupo-corpo">{itens.map((it) => <Fragment key={it.e.eid}>{cartao({ o, e: it.e, i: it.i })}</Fragment>)}</div>
+        </Recolhivel>
       </>
     );
   }
@@ -96,21 +107,25 @@ export default function OSList({ finalizadas, filtros, setFiltros, onAbrir }) {
           {STATUS.map((s) => <option key={s}>{s}</option>)}
         </Select>
         <FiltroEquip opcoes={equips} value={equipEf} onChange={(v) => set({ equip: v })} />
-        <select value={filtros.ordem} onChange={(e) => set({ ordem: e.target.value })}>
+        <Select value={filtros.ordem} onChange={(e) => set({ ordem: e.target.value })}>
           <option value="numero">Ordenar: nº da OS</option>
           <option value="aberta">Ordenar: data de abertura</option>
           <option value="mudanca">Ordenar: última mudança de status</option>
           <option value="cliente">Ordenar: cliente</option>
-        </select>
+        </Select>
         <button type="button" title="Alternar crescente/decrescente" onClick={() => set({ dir: filtros.dir === "desc" ? "asc" : "desc" })}>
           {filtros.dir === "desc" ? "↓ Decrescente" : "↑ Crescente"}
         </button>
       </div>
       <div>
-        {grupos.length ? (
-          grupos.map((g) => (g.o.equipamentos.length > 1 ? <Grupo key={g.o.id} {...g} /> : <Cartao key={g.o.id} o={g.o} e={g.itens[0].e} i={g.itens[0].i} />))
+        {lista.length ? (
+          lista.map(({ item: g, saindo }, k) => (
+            <div key={g.o.id} className={classeItem(saindo, k)}>
+              {g.o.equipamentos.length > 1 ? grupo(g) : cartao({ o: g.o, e: g.itens[0].e, i: g.itens[0].i })}
+            </div>
+          ))
         ) : (
-          <div className="card mudo">{db.ordens.length ? "Nenhuma OS corresponde à busca ou aos filtros." : "Nenhuma OS ainda. Use “+ Nova OS”, ou carregue os dados de exemplo na aba Backup."}</div>
+          <div className="card mudo an-entra">{db.ordens.length ? "Nenhuma OS corresponde à busca ou aos filtros." : "Nenhuma OS ainda. Use “+ Nova OS”, ou carregue os dados de exemplo na aba Backup."}</div>
         )}
       </div>
     </section>

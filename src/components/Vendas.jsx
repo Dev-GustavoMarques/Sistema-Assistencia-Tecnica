@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useApp } from "../AppContext.jsx";
 import Dialog from "./Dialog.jsx";
 import { Select, CampoQtd } from "./Campos.jsx";
+import { classeItem, useComSaida } from "./animacao.jsx";
 import { acharCliente, acharProduto, cancelarVenda, registrarVenda, totalVenda } from "../lib/regras.js";
 import { PAGTO } from "../constants.js";
 import { fmtData, moeda, norm, ptSort, same } from "../lib/utils.js";
@@ -22,6 +23,8 @@ export default function Vendas({ onNovaVenda }) {
       return palavras.every((p) => alvo.includes(p));
     })
     .sort((a, b) => b.numero - a.numero);
+  // cartões com animação ao buscar ou trocar o filtro
+  const cartoes = useComSaida(lista, (v) => v.id);
 
   async function cancelar(v) {
     const r = await confirmar({
@@ -54,11 +57,11 @@ export default function Vendas({ onNovaVenda }) {
           <option value="cancelada">Canceladas</option>
         </Select>
       </div>
-      {lista.length ? (
-        lista.map((v) => {
+      {cartoes.length ? (
+        cartoes.map(({ item: v, saindo }, k) => {
           const c = acharCliente(db, v.clienteId);
           return (
-            <div className={"os " + (v.cancelada ? "fin" : "")} key={v.id}>
+            <div className={`os ${v.cancelada ? "fin" : ""} ${classeItem(saindo, k)}`} key={v.id}>
               <div className="os-top">
                 <strong>Venda {v.numero}</strong>
                 <span className="chip">{v.pagamento}</span>
@@ -76,7 +79,7 @@ export default function Vendas({ onNovaVenda }) {
           );
         })
       ) : (
-        <div className="mudo">Nenhuma venda registrada ainda.</div>
+        <div className="mudo an-entra">Nenhuma venda registrada ainda.</div>
       )}
     </section>
   );
@@ -104,6 +107,8 @@ function VendaForm({ onFechar }) {
   const clientes = [...db.clientes].sort((a, b) => ptSort(a.nome, b.nome));
   const prodEf = prodSel || produtos[0]?.id || "";
   const total = itens.reduce((a, x) => a + x.quantidade * x.precoUnit, 0);
+  // itens da venda: o adicionado entra deslizando, o removido encolhe
+  const itensAnim = useComSaida(itens, (x) => x.produtoId);
 
   function adicionar() {
     const it = acharProduto(db, prodEf),
@@ -144,15 +149,18 @@ function VendaForm({ onFechar }) {
         <button type="button" onClick={adicionar}>Adicionar</button>
       </div>
       <div style={{ marginTop: 8 }}>
-        {itens.length ? itens.map((x, i) => (
-          <div className="lista-item" key={x.produtoId}>
+        {itensAnim.length ? itensAnim.map(({ item: x, saindo }) => {
+          const i = itens.indexOf(x); // posição na venda (-1 enquanto o item removido some)
+          return (
+          <div className={`lista-item ${classeItem(saindo)}`} key={x.produtoId}>
             <span>{x.nome} · {moeda(x.precoUnit)} cada = {moeda(x.quantidade * x.precoUnit)}</span>
             <span className="linha">
               <CampoQtd style={{ width: 80 }} valor={x.quantidade} onErro={setErro} onConfirmar={(q) => { setErro(""); setItens((l) => l.map((y, k) => (k === i ? { ...y, quantidade: q } : y))); }} />
               <button type="button" className="pequeno perigo" onClick={() => setItens((l) => l.filter((_, k) => k !== i))}>Remover</button>
             </span>
           </div>
-        )) : <div className="mudo" style={{ marginTop: 6 }}>Nenhum item adicionado ainda.</div>}
+          );
+        }) : <div className="mudo an-entra" style={{ marginTop: 6 }}>Nenhum item adicionado ainda.</div>}
       </div>
       <label>Forma de pagamento</label>
       <Select value={pagamento} onChange={(e) => setPagamento(e.target.value)}>

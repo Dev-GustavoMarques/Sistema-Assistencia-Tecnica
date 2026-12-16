@@ -8,6 +8,7 @@ import AtalhosControle from "./AtalhosControle.jsx";
 import { atalhosVazio } from "../lib/atalhos.js";
 import { dadosDoAparelho, ehControle, sugestoes } from "../lib/catalogo.js";
 import CampoSugestao from "./CampoSugestao.jsx";
+import { Recolhivel, classeItem, useComSaida, usePiscaAuto } from "./animacao.jsx";
 
 // Bloco de UM equipamento dentro do formulário da OS.
 // Props:
@@ -90,12 +91,15 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
     }
   }
 
-  const campo = (rotulo, nome, extra = {}) => (
-    <div>
-      <label htmlFor={`eq${e.eid}-${nome}`}>{rotulo}</label>
-      <input id={`eq${e.eid}-${nome}`} value={e[nome]} onChange={(ev) => setEq(i, { [nome]: ev.target.value })} {...extra} />
-    </div>
+  // campo de texto simples; pisca em azul quando é preenchido sozinho (ex.: leitor de controle)
+  const campo = (rotulo, nome) => (
+    <CampoAuto id={`eq${e.eid}-${nome}`} rotulo={rotulo} value={e[nome]} onChange={(v) => setEq(i, { [nome]: v })} />
   );
+  // número de série também pisca quando o leitor de controle o preenche
+  const piscaSerie = usePiscaAuto(e.serie);
+  // listas de produtos e insumos: o item adicionado entra deslizando, o removido encolhe
+  const listaProd = useComSaida(e.produtos, (x) => x.produtoId);
+  const listaIns = useComSaida(e.insumos, (x) => x.insumoId);
 
   return (
     <div className={`sel c-${cor}`} style={{ marginTop: 10, borderLeft: "6px solid var(--cor, var(--borda))" }}>
@@ -107,14 +111,17 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
         onClick={onAlternar}
         onKeyDown={(ev) => { if ((ev.key === "Enter" || ev.key === " ") && ev.target === ev.currentTarget) { ev.preventDefault(); onAlternar(); } }}
       >
-        <span className="seta">{aberto ? "▾" : "▸"}</span>
+        {/* setinha gira ao abrir (CSS .eqh[aria-expanded]) */}
+        <span className="seta">▸</span>
         <strong>Equipamento {i + 1}</strong>
         <span className="mudo">{descEq(e) || "(novo)"}</span>
         <span className={`c-${cor}`}><span className="chip">{e.status}</span></span>
         {salvo && !fin && <span className="mudo" style={{ fontSize: 13, fontStyle: "italic" }}>há {dias(diasStatus(salvo))} neste status</span>}
       </div>
 
-      <div hidden={!aberto}>
+      {/* corpo do equipamento: expande e recolhe animando. Continua montado quando fechado,
+          para não perder nada do que foi digitado. */}
+      <Recolhivel aberto={aberto}>
         <fieldset disabled={fin}>
           {total > 1 && !fin && (
             <div className="linha" style={{ marginTop: 8 }}>
@@ -132,7 +139,7 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
           </div>
           <label>Número de série</label>
           <div className="linha">
-            <input value={e.serie} onChange={(ev) => setEq(i, { serie: ev.target.value })} style={{ flex: 1 }} />
+            <input ref={piscaSerie.ref} value={e.serie} onChange={(ev) => { piscaSerie.digitou(ev.target.value); setEq(i, { serie: ev.target.value }); }} style={{ flex: 1 }} />
             <button type="button" className="pequeno" disabled={lendo} onClick={lerControle} title="Lê dados de um controle PlayStation conectado por USB (só funciona no computador, Chrome ou Edge)">
               {lendo ? "Conectando..." : "Ler controle conectado"}
             </button>
@@ -183,20 +190,21 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
             <input type="number" min="1" value={prodQtd} onChange={(ev) => setProdQtd(ev.target.value)} />
             <button type="button" onClick={addProduto}>Adicionar produto</button>
           </div>
-          {e.produtos.length ? e.produtos.map((x) => (
-            <div className="lista-item" key={x.produtoId}>
+          {listaProd.length ? listaProd.map(({ item: x, saindo }) => (
+            <div className={`lista-item ${classeItem(saindo)}`} key={x.produtoId}>
               <span>{nomeProd(db, x)} · {moeda(x.precoUnit)} cada = {moeda(x.quantidade * x.precoUnit)}</span>
               <span className="linha">
                 <CampoQtd style={{ width: 80 }} valor={x.quantidade} onErro={onErro} onConfirmar={(q) => { onErro(""); setEq(i, { produtos: e.produtos.map((y) => (y === x ? { ...y, quantidade: q } : y)) }); }} />
                 <button type="button" className="pequeno perigo" onClick={() => onRemoverItem("produto", x)}>Remover</button>
               </span>
             </div>
-          )) : <div className="mudo" style={{ fontSize: 13, marginTop: 4 }}>Nenhum produto neste equipamento.</div>}
+          )) : <div className="mudo an-entra" style={{ fontSize: 13, marginTop: 4 }}>Nenhum produto neste equipamento.</div>}
 
           <label className="linha" style={{ gap: 8, marginTop: 8 }}>
             <input type="checkbox" checked={e.pago} onChange={(ev) => setEq(i, { pago: ev.target.checked })} style={{ width: "auto" }} /> Cliente já pagou
           </label>
-          {e.status === "Consertado e retirado" && (
+          {/* garantia só aparece quando o status é "Consertado e retirado": entra e sai expandindo */}
+          <Recolhivel aberto={e.status === "Consertado e retirado"} desmontar>
             <>
               <label>Garantia</label>
               <Select value={e.garantiaDias == null ? "" : String(e.garantiaDias)} onChange={(ev) => setEq(i, { garantiaDias: ev.target.value === "" ? null : +ev.target.value })} className="garantia">
@@ -204,7 +212,7 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
                 <option value="">Sem garantia</option>
               </Select>
             </>
-          )}
+          </Recolhivel>
 
           <label>Insumos usados (opcional)</label>
           <div className="grid3">
@@ -223,15 +231,15 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
               {escondidos} item(ns) do estoque com categoria "Produtos" não aparecem aqui, porque são produtos de revenda. Na aba Estoque, use "Mover itens de categoria "Produtos" do estoque pra cá".
             </div>
           ) : null}
-          {e.insumos.length ? e.insumos.map((x) => (
-            <div className="lista-item" key={x.insumoId}>
+          {listaIns.length ? listaIns.map(({ item: x, saindo }) => (
+            <div className={`lista-item ${classeItem(saindo)}`} key={x.insumoId}>
               <span>{nomeIns(db, x)}</span>
               <span className="linha">
                 <CampoQtd style={{ width: 80 }} valor={x.quantidade} onErro={onErro} onConfirmar={(q) => { onErro(""); setEq(i, { insumos: e.insumos.map((y) => (y === x ? { ...y, quantidade: q } : y)) }); }} />
                 <button type="button" className="pequeno perigo" onClick={() => onRemoverItem("insumo", x)}>Remover</button>
               </span>
             </div>
-          )) : <div className="mudo" style={{ fontSize: 13, marginTop: 4 }}>Nenhum insumo neste equipamento.</div>}
+          )) : <div className="mudo an-entra" style={{ fontSize: 13, marginTop: 4 }}>Nenhum insumo neste equipamento.</div>}
 
           <label>Status</label>
           <Select value={e.status} onChange={(ev) => setEq(i, { status: ev.target.value })}>
@@ -250,7 +258,19 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
             <button type="button" className="pequeno" onClick={() => onPdf("saida")}>PDF de saída (só este)</button>
           </div>
         )}
-      </div>
+      </Recolhivel>
+    </div>
+  );
+}
+
+// Campo de texto com rótulo que pisca em azul quando o valor muda sem a pessoa digitar
+// (ex.: o leitor de controle preenche cor, placa e Bluetooth).
+function CampoAuto({ id, rotulo, value, onChange }) {
+  const p = usePiscaAuto(value);
+  return (
+    <div>
+      <label htmlFor={id}>{rotulo}</label>
+      <input id={id} ref={p.ref} value={value} onChange={(ev) => { p.digitou(ev.target.value); onChange(ev.target.value); }} />
     </div>
   );
 }

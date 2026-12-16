@@ -52,6 +52,12 @@ e guarda tudo no próprio computador de quem usa.
 - **Backup:** exporta e importa um arquivo JSON, com lembretes de horário para lembrar de fazer o backup.
 - **Janelas que não fecham sem querer:** a janela da OS (e todas as outras) só fecha pelo **✕** no canto ou pelos
   botões dela. Clicar no fundo escuro ou apertar Esc não fecha, para não perder o que foi digitado.
+- **Interface animada:** as listas de seleção (status, pagamento, técnico, filtros, ordenação…) são próprias do
+  sistema, no tema escuro, abrem e fecham animadas e funcionam pelo teclado (setas, Enter, Esc e a primeira letra).
+  Itens de lista entram deslizando e saem encolhendo (avisos marcados, filtros dos Cadastros, busca de clientes,
+  equipamentos, insumos e produtos da OS). Blocos que abrem e fecham (equipamento da OS, grupo de OS, novo cliente,
+  garantia, seções recolhíveis) expandem e recolhem com animação. Campos preenchidos sozinhos (ao escolher o aparelho
+  ou ler o controle) piscam em azul. Quem ativa "reduzir movimento" no sistema operacional vê tudo sem animação.
 
 ![Relatórios](docs/tela-relatorios.png)
 
@@ -118,7 +124,7 @@ src/
   AppContext.jsx      estado global: banco de dados, mensagens, confirmação e impressão
   constants.js        status, formas de pagamento, cores, links
   data/               frases editáveis dos atalhos (frasesControle.js)
-  estilo.css          animações, hover, fundo desfocado das janelas, ícones das abas e avisos animados
+  estilo.css          animações (entrada/saída de itens, expandir/recolher, listas de seleção), hover e janelas
   styles.css          estilos (tema escuro, layout do computador e do celular, impressão)
   lib/                regras do sistema, sem nada de tela (e com testes)
     model.js          estrutura dos dados, limpeza de dados importados, localStorage
@@ -129,7 +135,10 @@ src/
     exemplo.js        dados fictícios para testar
     leitorControle.js leitura de controles PlayStation (WebHID)
     utils.js          dinheiro, telefone, datas, texto
+    animacao.js       cálculo de quais itens saíram de uma lista (para animar a saída)
   components/         as telas (uma por aba) e as janelas
+    animacao.jsx      peças de animação reutilizáveis (lista com saída, bloco recolhível, campo que pisca)
+    Campos.jsx        lista de seleção própria (Select), campo de dinheiro e de quantidade
     impressao/        o que sai no papel/PDF
 ```
 

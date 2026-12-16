@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useApp } from "../AppContext.jsx";
 import { norm, same, uid } from "../lib/utils.js";
 import { marcarInvalido } from "../lib/feedback.js";
+import { classeItem, useComSaida } from "./animacao.jsx";
 import { bloqueioExclusao, colunasCatalogo, erroNovoAparelho, erroNovoModelo, nomeDe } from "../lib/catalogo.js";
 
 // Aba "Cadastros": catálogo em 4 colunas lado a lado (Equipamento › Marca › Aparelho › Modelo).
@@ -101,6 +102,8 @@ export default function Cadastros() {
 // `todos` = { ligado, onClick } mostra o botão "Todos"/"Filtrar" no cabeçalho; `detalhe(x)` = texto cinza após o nome.
 function Coluna({ titulo, chave, itens, sel, onSel, conta, detalhe, todos, placeholder, bloqueado, onAdd, onExcluir, vazio = "Vazio." }) {
   const [texto, setTexto] = useState("");
+  // itens com animação: os que entram (filtro, seleção, novo cadastro) deslizam; os que saem encolhem
+  const lista = useComSaida(itens, (x) => x.id);
   function enviar(ev) {
     ev.preventDefault();
     const n = texto.trim();
@@ -123,9 +126,9 @@ function Coluna({ titulo, chave, itens, sel, onSel, conta, detalhe, todos, place
         <button type="submit" disabled={bloqueado} title="Adicionar" aria-label="Adicionar">+</button>
       </form>
       <div className="cad-lista">
-        {itens.length ? (
-          itens.map((x) => (
-            <div key={x.id} className={`cad-item ${onSel && same(sel, x.id) ? "ativo" : ""} ${onSel ? "clicavel" : ""}`}
+        {lista.length ? (
+          lista.map(({ item: x, saindo }, i) => (
+            <div key={x.id} className={`cad-item ${classeItem(saindo, i)} ${onSel && same(sel, x.id) ? "ativo" : ""} ${onSel ? "clicavel" : ""}`}
               role={onSel ? "button" : undefined} tabIndex={onSel ? 0 : undefined} aria-pressed={onSel ? same(sel, x.id) : undefined}
               onClick={onSel ? () => onSel(chave, x.id) : undefined}
               onKeyDown={onSel ? (ev) => { if ((ev.key === "Enter" || ev.key === " ") && ev.target === ev.currentTarget) { ev.preventDefault(); onSel(chave, x.id); } } : undefined}>
@@ -135,7 +138,7 @@ function Coluna({ titulo, chave, itens, sel, onSel, conta, detalhe, todos, place
             </div>
           ))
         ) : (
-          <div className="mudo cad-vazio">{vazio}</div>
+          <div className="mudo cad-vazio an-entra">{vazio}</div>
         )}
       </div>
     </div>

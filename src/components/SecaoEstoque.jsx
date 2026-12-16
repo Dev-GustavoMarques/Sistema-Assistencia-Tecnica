@@ -1,3 +1,4 @@
+import { classeItem } from "./animacao.jsx";
 import { useState } from "react";
 import Dialog from "./Dialog.jsx";
 import { Select, CampoMoeda } from "./Campos.jsx";
@@ -128,10 +129,11 @@ export default function SecaoEstoque({ tipo, acoes }) {
             </tr>
           </thead>
           <tbody>
-            {lista.length ? lista.map((i) => {
+            {lista.length ? lista.map((i, k) => {
               const baixo = i.quantidade < i.minimo;
+              // linha nova (cadastro, busca, filtro) entra deslizando; linhas de tabela não encolhem, então não há saída animada
               return (
-                <tr key={i.id} className={baixo ? "baixo" : ""}>
+                <tr key={i.id} className={`${baixo ? "baixo" : ""} ${classeItem(false, k)}`}>
                   <td data-label={cfg.Rotulo}><span><strong>{i.nome}</strong>{baixo && <span className="tag">baixo</span>}</span></td>
                   <td data-label="Categoria">{i.categoria || <span className="mudo">—</span>}</td>
                   <td data-label="Subcategoria">{i.subcategoria || <span className="mudo">—</span>}</td>

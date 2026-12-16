@@ -1,7 +1,9 @@
+import { Select } from "./Campos.jsx";
 import { useEffect, useState } from "react";
 import { useApp } from "../AppContext.jsx";
 import { acharCliente, descEq, equipamentosConhecidos, listaAvisos, textoAviso } from "../lib/regras.js";
 import FiltroEquip from "./FiltroEquip.jsx";
+import { classeItem, useComSaida } from "./animacao.jsx";
 import { dias as diasTxt, iso } from "../lib/utils.js";
 
 // Aba "Avisos WhatsApp": lista OS paradas há 30+ dias. O sistema NÃO envia nada:
@@ -21,6 +23,8 @@ export default function Avisos() {
   // se o equipamento escolhido saiu da lista (ex.: a OS foi avisada), volta para "todos"
   const equipEf = equips.some(([k]) => k === equip) ? equip : "";
   const filtrada = listaAvisos(db, { ordem, equip: equipEf }).lista;
+  // cards com animação: "Marquei como avisado" faz o card deslizar e encolher; trocar o filtro anima entrada e saída
+  const cards = useComSaida(filtrada, (x) => x.o.id);
 
   function salvarModelo() {
     const v = modelo.trim();
@@ -68,20 +72,20 @@ export default function Avisos() {
       <p className="mudo">Copie a mensagem, cole no WhatsApp e envie. Depois clique em "Marquei como avisado": a OS sai da lista por 30 dias.</p>
       {todas.length > 0 && (
         <div className="card barra">
-          <select value={ordem} onChange={(e) => setOrdem(e.target.value)} aria-label="Ordenar avisos">
+          <Select value={ordem} onChange={(e) => setOrdem(e.target.value)} aria-label="Ordenar avisos">
             <option value="parada">Ordenar: parada há mais tempo</option>
             <option value="antigas">Ordenar: OS mais antigas</option>
             <option value="novas">Ordenar: OS mais novas</option>
-          </select>
+          </Select>
           <FiltroEquip opcoes={equips} value={equipEf} onChange={setEquip} aria-label="Filtrar por equipamento" />
           <span className="mudo">{filtrada.length} de {todas.length} OS</span>
         </div>
       )}
-      {filtrada.length ? (
-        filtrada.map(({ o, a }) => {
+      {cards.length ? (
+        cards.map(({ item: { o, a }, saindo }, i) => {
           const c = acharCliente(db, o.clienteId);
           return (
-            <div className="card" key={o.id}>
+            <div className={`card ${classeItem(saindo, i)}`} key={o.id}>
               <strong>OS nº {o.numero}</strong> · {c ? c.nome : "(cliente removido)"}
               <div>
                 Telefone: <strong>{c && c.telefone ? c.telefone : "não cadastrado"}</strong>
@@ -101,7 +105,7 @@ export default function Avisos() {
           );
         })
       ) : (
-        <div className="card mudo">{todas.length ? "Nenhuma OS deste equipamento nos avisos." : "Nenhuma OS parada há 30 dias ou mais."}</div>
+        <div className="card mudo an-entra">{todas.length ? "Nenhuma OS deste equipamento nos avisos." : "Nenhuma OS parada há 30 dias ou mais."}</div>
       )}
     </section>
   );

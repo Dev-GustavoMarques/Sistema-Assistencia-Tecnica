@@ -112,3 +112,78 @@ details > summary { transition: color .15s; } details > summary:hover { color: v
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
 }
+
+/* ============================================================================
+   Animações de entrada, saída, expandir/recolher e listas de seleção (prefixos an-, ls-, cs-).
+   As peças de React ficam em components/animacao.jsx; as durações daqui batem com DURACAO_SAIDA (220 ms).
+   ============================================================================ */
+
+/* ---------- itens de lista: entram deslizando, saem encolhendo ---------- */
+/* interpolate-size deixa animar de "altura automática" até 0 (Chrome 129+); sem suporte, só some no fim */
+:root { interpolate-size: allow-keywords; }
+.an-entra { animation: an-entra .26s var(--ease) backwards; }
+@keyframes an-entra { from { opacity: 0; transform: translateY(6px); } }
+.an-sai { animation: an-sai .22s ease-in forwards; pointer-events: none; overflow: hidden; }
+@keyframes an-sai {
+  0% { opacity: 1; }
+  45% { opacity: 0; transform: translateX(14px); }
+  100% { opacity: 0; transform: translateX(14px); height: 0; min-height: 0; padding-top: 0; padding-bottom: 0;
+         margin-top: 0; margin-bottom: 0; border-width: 0; }
+}
+
+/* ---------- bloco que expande e recolhe (Recolhivel) ---------- */
+/* a linha do grid vai de 0fr (fechado) a 1fr (altura do conteúdo): anima sem precisar medir */
+.an-rec { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .22s var(--ease), opacity .2s ease; }
+.an-rec.aberto { grid-template-rows: 1fr; opacity: 1; }
+.an-rec-dentro { min-height: 0; overflow: hidden; }
+.an-rec.livre > .an-rec-dentro { overflow: visible; } /* aberto de vez: listas suspensas podem passar da borda */
+
+/* ---------- <details> (seções que abrem e fecham): conteúdo desliza, seta gira ---------- */
+details::details-content { block-size: 0; opacity: 0; overflow: hidden;
+  transition: block-size .22s var(--ease), opacity .2s ease, content-visibility .22s allow-discrete; }
+details[open]::details-content { block-size: auto; opacity: 1; }
+details > summary { list-style: none; } /* tira o triângulo padrão; a seta própria vem no ::before */
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: "▸"; display: inline-block; width: 14px; margin-right: 4px; color: var(--mudo); transition: transform .2s var(--ease), color .15s; }
+details[open] > summary::before { transform: rotate(90deg); color: var(--azul); }
+
+/* ---------- campo preenchido sozinho: brilho azul rápido ---------- */
+.an-pisca { animation: an-pisca .9s ease-out; }
+@keyframes an-pisca {
+  0% { border-color: var(--azul); box-shadow: 0 0 0 0 rgba(79, 140, 255, .55); background-color: rgba(79, 140, 255, .16); }
+  50% { box-shadow: 0 0 0 6px rgba(79, 140, 255, 0); }
+  100% { border-color: var(--borda); background-color: var(--card2); }
+}
+
+/* ---------- listas suspensas (Select e CampoSugestao): abrem e fecham animadas ---------- */
+.cs-lista.fechando { animation: cs-fecha .14s ease-in forwards; pointer-events: none; }
+@keyframes cs-fecha { to { opacity: 0; transform: translateY(-4px) scaleY(.97); } }
+.cs-lista.acima { top: auto; bottom: calc(100% + 4px); transform-origin: bottom center; }
+.cs-lista.acima.fechando { animation-name: cs-fecha-acima; }
+@keyframes cs-fecha-acima { to { opacity: 0; transform: translateY(4px) scaleY(.97); } }
+.cs-grupo { padding: 8px 10px 3px; font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--mudo); cursor: default; }
+.cs-op.desativada { opacity: .45; cursor: not-allowed; }
+
+/* Select estilizado (prefixo ls- = lista de seleção): botão no lugar do <select> do navegador */
+.ls { position: relative; width: 100%; min-width: 0; }
+.ls-botao { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; }
+.ls-botao:hover:not(:disabled) { transform: none; box-shadow: none; } /* não pula como os botões comuns */
+.ls-texto { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ls-botao.vazio .ls-texto { color: var(--mudo); }
+.ls-botao[aria-expanded="true"] { border-color: var(--azul); box-shadow: 0 0 0 3px rgba(79, 140, 255, .28); }
+.ls-seta { color: var(--mudo); font-size: 12px; transition: transform .18s ease, color .15s; }
+.ls-botao[aria-expanded="true"] .ls-seta { transform: rotate(180deg); color: var(--azul); }
+/* a lista do Select acompanha o texto das opções: em filtros estreitos não quebra "Aguardando aprovação" em 2 linhas */
+.ls > .cs-lista { min-width: 100%; width: max-content; max-width: min(380px, 92vw); }
+
+/* ---------- elementos que aparecem: resultados da busca de cliente, avisos de erro etc. ---------- */
+.res > :not(.an-sai) { animation: an-entra .2s var(--ease) backwards; }
+.res > :nth-child(2) { animation-delay: .03s; } .res > :nth-child(3) { animation-delay: .06s; }
+.res > :nth-child(4) { animation-delay: .09s; } .res > :nth-child(5) { animation-delay: .12s; } .res > :nth-child(6) { animation-delay: .15s; }
+
+/* setinhas de grupo da lista de OS e de equipamento da OS: giram ao abrir */
+.grupo-h .seta, .eqh .seta { transition: transform .2s var(--ease), color .15s; }
+.grupo-h[aria-expanded="true"] .seta, .eqh[aria-expanded="true"] .seta { transform: rotate(90deg); color: var(--azul); }
+
+/* sem animação, o fim da transição nunca chega: o bloco aberto já libera as listas suspensas */
+@media (prefers-reduced-motion: reduce) { .an-rec { transition: none; } .an-rec.aberto > .an-rec-dentro { overflow: visible; } }

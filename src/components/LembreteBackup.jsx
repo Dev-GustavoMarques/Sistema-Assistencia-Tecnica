@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useApp } from "../AppContext.jsx";
+import { DURACAO_SAIDA } from "./animacao.jsx";
 
 // Aviso amarelo no topo lembrando de exportar o backup nos horários configurados.
 const chaveSlot = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()} ${d.getHours()}:${d.getMinutes()}`;
@@ -18,6 +19,7 @@ const z = (n) => String(n).padStart(2, "0");
 export default function LembreteBackup() {
   const { db, update, exportar } = useApp();
   const [agora, setAgora] = useState(() => new Date());
+  const [saindo, setSaindo] = useState(false); // true durante a animação de saída ao dispensar
   // reavalia a cada 20 segundos (o horário pode passar com o sistema aberto)
   useEffect(() => {
     const t = setInterval(() => setAgora(new Date()), 20000);
@@ -31,7 +33,15 @@ export default function LembreteBackup() {
   const ultimo = vencidos.at(-1);
   if (!ultimo) return null;
 
+  // primeiro anima a saída do aviso; depois grava a dispensa (o que tira o aviso da tela)
   function dispensar() {
+    setSaindo(true);
+    setTimeout(() => {
+      gravarDispensa();
+      setSaindo(false);
+    }, DURACAO_SAIDA);
+  }
+  function gravarDispensa() {
     const hoje = `${agora.getFullYear()}-${agora.getMonth() + 1}-${agora.getDate()} `;
     update((d) => {
       slotsHoje(d.config.lembretes)
@@ -42,7 +52,7 @@ export default function LembreteBackup() {
   }
 
   return (
-    <div id="lembrete" className="lembrete">
+    <div id="lembrete" className={`lembrete ${saindo ? "an-sai" : "an-entra"}`}>
       <span>
         Hora do backup ({z(ultimo.getHours())}:{z(ultimo.getMinutes())}). Exporte agora para não perder clientes e OS.
       </span>

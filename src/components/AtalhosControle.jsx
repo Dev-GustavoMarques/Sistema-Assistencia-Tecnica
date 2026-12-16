@@ -79,7 +79,8 @@ export default function AtalhosControle({ e, i, setEq, travado }) {
   };
 
   return (
-    <div className="at-painel">
+    // o painel entra deslizando ao clicar em "Usar atalhos de Controle"
+    <div className="at-painel an-entra">
       {secao("Defeitos", DEFEITOS_CONTROLE, "preenche \"O que o cliente disse\"")}
       {secao("Diagnósticos", DIAGNOSTICOS_CONTROLE, "preenche \"Problema constatado\"")}
       {aviso && <div className="erro at-aviso" role="status">{aviso}</div>}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Dialog from "./Dialog.jsx";
 import EquipForm from "./EquipForm.jsx";
+import { Recolhivel, classeItem, useComSaida } from "./animacao.jsx";
 import GarantiaPDF from "./GarantiaPDF.jsx";
 import AvisoRepetido from "./AvisoRepetido.jsx";
 import ImpressaoOS from "./impressao/ImpressaoOS.jsx";
@@ -227,6 +228,14 @@ function Corpo({ osId, idx, tipo, onFechar, onReabrir }) {
     setErro("");
   }
 
+  // animações: resultados da busca de cliente e equipamentos entram e saem deslizando
+  const resAnim = useComSaida(resultados, (c) => c.id);
+  const equipsAnim = useComSaida(form.equips, (e) => e.eid);
+  // "+ Novo cliente": guarda o último texto para o bloco não esvaziar enquanto recolhe
+  const ultimoCli = useRef({ nome: "", tel: "" });
+  if (novoCli) ultimoCli.current = novoCli;
+  const cliForm = novoCli || ultimoCli.current;
+
   return (
     <div className="dlg">
       {/* título grande só com o número: na OS nova, é o número que ela vai receber ao salvar */}
@@ -249,22 +258,24 @@ function Corpo({ osId, idx, tipo, onFechar, onReabrir }) {
             {!fin && <button type="button" className="pequeno" style={{ float: "right" }} onClick={() => setForm((f) => ({ ...f, clienteId: null }))}>Trocar</button>}
           </div>
         ) : (
-          <div>
+          // a busca entra deslizando (ex.: depois de clicar em "Trocar")
+          <div className="an-entra">
             <input placeholder="Buscar cliente por nome ou telefone…" autoComplete="off" value={cliQ} onChange={(e) => setCliQ(e.target.value)} />
             <div className="res">
-              {resultados.map((c) => (
-                <button type="button" key={c.id} onClick={() => setForm((f) => ({ ...f, clienteId: c.id }))}>{c.nome} · {c.telefone}</button>
+              {resAnim.map(({ item: c, saindo }) => (
+                <button type="button" key={c.id} className={saindo ? "an-sai" : ""} onClick={() => setForm((f) => ({ ...f, clienteId: c.id }))}>{c.nome} · {c.telefone}</button>
               ))}
-              {!resultados.length && cliQ.trim() && <div className="mudo" style={{ fontSize: 13, marginTop: 4 }}>Nenhum cliente encontrado.</div>}
+              {!resAnim.length && cliQ.trim() && <div className="mudo" style={{ fontSize: 13, marginTop: 4 }}>Nenhum cliente encontrado.</div>}
             </div>
             <button type="button" className="pequeno" style={{ marginTop: 6 }} onClick={() => setNovoCli((n) => (n ? null : { nome: "", tel: "" }))}>+ Novo cliente</button>
-            {novoCli && (
-              <div className="grid3" style={{ marginTop: 6 }}>
-                <input placeholder="Nome" value={novoCli.nome} onChange={(e) => setNovoCli({ ...novoCli, nome: e.target.value })} />
-                <input inputMode="numeric" maxLength={15} placeholder="(11) 98888-7777" value={novoCli.tel} onChange={(e) => setNovoCli({ ...novoCli, tel: fmtTel(e.target.value) })} />
+            {/* cadastro rápido de cliente: expande e recolhe animando */}
+            <Recolhivel aberto={!!novoCli} desmontar>
+              <div className="grid3" style={{ paddingTop: 6 }}>
+                <input placeholder="Nome" value={cliForm.nome} onChange={(e) => setNovoCli({ ...cliForm, nome: e.target.value })} />
+                <input inputMode="numeric" maxLength={15} placeholder="(11) 98888-7777" value={cliForm.tel} onChange={(e) => setNovoCli({ ...cliForm, tel: fmtTel(e.target.value) })} />
                 <button type="button" onClick={cadastrarCliente}>Cadastrar</button>
               </div>
-            )}
+            </Recolhivel>
           </div>
         )}
         <label htmlFor="fAcess">Acessórios deixados (vale para a OS toda: carregador, cabo, capa…)</label>
@@ -273,25 +284,31 @@ function Corpo({ osId, idx, tipo, onFechar, onReabrir }) {
 
       <label style={{ marginTop: 10 }}>Equipamentos</label>
       <div ref={lista}>
-        {form.equips.map((e, i) => (
-          <EquipForm
-            key={e.eid}
-            db={db}
-            e={e}
-            i={i}
-            total={form.equips.length}
-            fin={fin}
-            salvo={equipSalvo(os, e.eid)}
-            podePDF={!!os}
-            setEq={setEq}
-            msg={msg}
-            onErro={setErro}
-            onAlternar={() => setEq(i, { aberto: e.aberto === false })}
-            onRemoverEquip={() => removerEquip(i)}
-            onRemoverItem={(tipo, x) => removerItem(i, tipo, x)}
-            onPdf={(tipo) => pdf(tipo, i)}
-          />
-        ))}
+        {/* equipamento adicionado entra deslizando; o removido encolhe e some.
+            O que está saindo fica só de enfeite (sem cliques) e não tem posição no formulário. */}
+        {equipsAnim.map(({ item: e, saindo }, k) => {
+          const i = saindo ? k : form.equips.indexOf(e);
+          return (
+            <div key={e.eid} className={classeItem(saindo)} inert={saindo || undefined}>
+              <EquipForm
+                db={db}
+                e={e}
+                i={i}
+                total={form.equips.length}
+                fin={fin}
+                salvo={equipSalvo(os, e.eid)}
+                podePDF={!!os}
+                setEq={setEq}
+                msg={msg}
+                onErro={setErro}
+                onAlternar={() => setEq(i, { aberto: e.aberto === false })}
+                onRemoverEquip={() => removerEquip(i)}
+                onRemoverItem={(tipo, x) => removerItem(i, tipo, x)}
+                onPdf={(tipo) => pdf(tipo, i)}
+              />
+            </div>
+          );
+        })}
       </div>
       {!fin && (
         <button type="button" className="pequeno" style={{ marginTop: 10 }} onClick={() => setForm((f) => ({ ...f, equips: [...f.equips, f.equips[0]?.atalhos ? equipDoTipo("controle") : novoEquip()] }))}>

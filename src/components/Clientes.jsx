@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useApp } from "../AppContext.jsx";
 import Dialog from "./Dialog.jsx";
 import AvisoRepetido from "./AvisoRepetido.jsx";
+import { classeItem, useComSaida } from "./animacao.jsx";
 import { clientesRepetidos, corDe, descEq, osDoCliente, valorFinal } from "../lib/regras.js";
 import { digitos, fmtTel, norm, same, telValido, uid, iso, ptSort, fmtData, moeda } from "../lib/utils.js";
 
@@ -18,6 +19,8 @@ export default function Clientes({ onAbrirOS }) {
   const lista = db.clientes
     .filter((c) => !q || norm(c.nome).includes(q) || (qd && digitos(c.telefone).includes(qd)))
     .sort((a, b) => ptSort(a.nome, b.nome));
+  // linhas com animação: ao buscar, as que entram deslizam e as que saem encolhem (até 40 de uma vez)
+  const linhas = useComSaida(lista, (c) => c.id);
 
   return (
     <section id="vCli">
@@ -29,13 +32,13 @@ export default function Clientes({ onAbrirOS }) {
           </button>
         </div>
         <div style={{ marginTop: 8 }}>
-          {lista.length ? (
-            lista.map((c) => {
+          {linhas.length ? (
+            linhas.map(({ item: c, saindo }, k) => {
               const n = db.ordens.filter((o) => same(o.clienteId, c.id)).length;
               // a linha inteira é clicável e abre as OS do cliente; o "Editar" abre o cadastro
               return (
                 <div
-                  className="lista-item cl-item"
+                  className={`lista-item cl-item ${classeItem(saindo, k)}`}
                   key={c.id}
                   role="button"
                   tabIndex={0}
@@ -53,7 +56,7 @@ export default function Clientes({ onAbrirOS }) {
               );
             })
           ) : (
-            <div className="mudo">Nenhum cliente.</div>
+            <div className="mudo an-entra">Nenhum cliente.</div>
           )}
         </div>
       </div>

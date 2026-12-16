@@ -1,3 +1,4 @@
+import { classeItem, useComSaida } from "./animacao.jsx";
 import { useState } from "react";
 import { useApp } from "../AppContext.jsx";
 import { fmtCnpj, norm, same, uid } from "../lib/utils.js";
@@ -8,6 +9,8 @@ import { marcarInvalido, marcarOk } from "../lib/feedback.js";
 export default function Configuracoes() {
   const { db, update, msg, confirmar } = useApp();
   const tecnicos = db.catalogo.tecnicos;
+  // técnico novo entra deslizando; o excluído encolhe e some
+  const tecAnim = useComSaida(tecnicos, (x) => x.id);
   const [nTec, setNTec] = useState("");
   const [loja, setLoja] = useState(db.config.nomeLoja);
   const [cnpj, setCnpj] = useState(db.config.cnpj);
@@ -58,15 +61,15 @@ export default function Configuracoes() {
           <input placeholder="Nome do técnico" maxLength={60} style={{ flex: 1 }} value={nTec} onChange={(e) => setNTec(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addTecnico({ currentTarget: e.currentTarget.nextElementSibling })} />
           <button type="button" onClick={addTecnico}>Adicionar</button>
         </div>
-        {tecnicos.length ? (
-          tecnicos.map((x) => (
-            <div className="lista-item" key={x.id}>
+        {tecAnim.length ? (
+          tecAnim.map(({ item: x, saindo }) => (
+            <div className={`lista-item ${classeItem(saindo)}`} key={x.id}>
               <span>{x.nome}</span>
               <button type="button" className="pequeno perigo" onClick={() => excluirTecnico(x.id)}>Excluir</button>
             </div>
           ))
         ) : (
-          <div className="mudo" style={{ marginTop: 6 }}>Vazio.</div>
+          <div className="mudo an-entra" style={{ marginTop: 6 }}>Vazio.</div>
         )}
       </div>
       <div className="card">

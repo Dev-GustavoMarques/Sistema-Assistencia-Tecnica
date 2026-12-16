@@ -13,15 +13,18 @@ export const STATUS = [
   "Consertado e retirado",
   "Não autorizado e retirado",
   "Sem conserto e retirado",
+  "Descartado", // o equipamento não volta para o cliente (ex.: abandonado ou descartado a pedido dele). Sem cor na lista.
 ];
 
-// Status em que o equipamento já foi entregue ao cliente
-export const RETIRADOS = ["Consertado e retirado", "Não autorizado e retirado", "Sem conserto e retirado"];
+// Status em que o equipamento já saiu da loja: entregue ao cliente ("… e retirado") ou descartado.
+// Liberam a finalização da OS e contam como saída nos relatórios e no comprovante de saída.
+export const RETIRADOS = ["Consertado e retirado", "Não autorizado e retirado", "Sem conserto e retirado", "Descartado"];
 
 export const GARANTIA_OPCOES = [30, 60, 90, 180, 365]; // dias (padrão 90); null = sem garantia
 export const PAGTO = ["Dinheiro", "Cartão crédito", "Cartão débito", "Pix"];
 
 // Cor do cartão na lista conforme o status (nomes ligados às variáveis CSS --azul, --amarelo...)
+// Status fora desta lista (os "… e retirado" e o "Descartado") ficam sem cor.
 export const COR_STATUS = {
   "Na bancada": "azul",
   "Aguardando aprovação": "amarelo",

@@ -10,6 +10,10 @@ e guarda tudo no próprio computador de quem usa.
 
 - **Ordens de serviço:** cada OS tem um cliente e um ou mais equipamentos. Cada equipamento tem seu próprio
   status, técnico, valor, desconto, pagamento, garantia, insumos e produtos usados.
+  Para ganhar espaço na tela, as seções de **defeitos e diagnósticos** (atalhos de controle) e a de **produto levado e
+  insumos usados** vêm recolhidas. Os acessórios ocupam metade da linha, com o **Já foi pago** ao lado (vale para todos
+  os equipamentos; com mais de um, cada um também tem o seu). Os botões "PDF só deste equipamento" só aparecem quando a
+  OS tem mais de um equipamento. O endereço Bluetooth não é mais guardado: no DualShock 4, ele já vem no campo Série.
 - **Estoque de insumos:** peças e materiais usados nos consertos, com categoria, subcategoria, quantidade mínima,
   aviso de "abaixo do mínimo", movimentação manual e histórico completo. A lista de insumos da OS mostra só insumos:
   itens que ficaram na categoria "Produtos" (herança do sistema antigo) não aparecem ali e podem ser levados para
@@ -39,6 +43,9 @@ e guarda tudo no próprio computador de quem usa.
   comprovantes e ficam salvos no navegador, não no código; entram no backup.
 - **Relatórios:** OS que entraram e equipamentos que saíram por dia, semana, mês ou período, com valores por forma de
   pagamento e garantia. A forma de pagamento aparece ao lado de cada equipamento, na tela e no PDF. Histórico de movimentação do estoque por período.
+- **Logo e margens dos comprovantes:** em Configurações dá para carregar a **logo da loja** (imagem quadrada, de
+  preferência PNG com fundo transparente). Ela sai no topo dos comprovantes, fica só no navegador e no backup (nunca
+  no código). A página A4 é impressa com margem de 18 mm em cima e embaixo e 16 mm nos lados.
 - **PDFs (impressão do navegador):** comprovante de entrada em duas vias na mesma folha (cliente e interna, com as
   condições de serviço cadastradas), comprovante de saída com termos de garantia, valores e data/hora de saída (da OS
   toda ou de um equipamento), relatório de OS e relatório de estoque. Ao gerar o PDF de saída, o sistema pergunta os
@@ -51,7 +58,7 @@ e guarda tudo no próprio computador de quem usa.
   antigas, OS mais novas) e filtrada por tipo de equipamento ou aparelho.
 - **Anotações** livres e **ferramentas** (links úteis, como teste de controle).
 - **Leitor de controle PlayStation:** com um DualShock 4 ou DualSense ligado por USB, preenche número de série, cor,
-  modelo da placa e endereço Bluetooth.
+  modelo da placa.
 - **Backup:** exporta e importa um arquivo JSON, com lembretes de horário para lembrar de fazer o backup.
 - **Janelas que não fecham sem querer:** a janela da OS (e todas as outras) só fecha pelo **✕** no canto ou pelos
   botões dela. Clicar no fundo escuro ou apertar Esc não fecha, para não perder o que foi digitado.
@@ -71,17 +78,18 @@ e guarda tudo no próprio computador de quem usa.
    "O que o cliente disse" e "Problema constatado" (e desmarcar remove só aquela frase). O analógico magnético pede
    K-Silver ou TMR. As frases ficam em `src/data/frasesControle.js`, para editar.
 1. Cadastre o cliente (ou escolha um existente) e adicione os equipamentos que ele deixou, com os acessórios.
-2. O equipamento começa **Na bancada**. Conforme o serviço anda, o status muda:
-   *Aguardando aprovação → Orçamento aprovado → Consertado* (ou *Não autorizado* / *Sem conserto*). Se o aparelho
-   não for devolvido ao cliente (abandonado ou descartado a pedido dele), use **Descartado**.
+2. O equipamento começa **Em análise**. Conforme o serviço anda, o status muda:
+   *Aguardando aprovação → Orçamento aprovado → (Aguardando peça) → Pronto para retirada* (ou *Recusado* / *Sem conserto*). Se o aparelho
+   não for devolvido ao cliente (abandonado ou descartado a pedido dele), use **Descartado**. Os nomes antigos dos status (Na bancada, Consertado, Não autorizado) são convertidos
+   sozinhos nas OS e backups já salvos.
 3. Os insumos usados e produtos vendidos são adicionados ao equipamento e **saem do estoque ao salvar**.
 4. Quando o cliente busca o aparelho, o status vira um dos três **"… e retirado"**.
 5. Com todos os equipamentos retirados ou descartados (e valor e pagamento informados nos consertados), a OS pode ser
    **finalizada**. O equipamento descartado conta como saída nos relatórios e no comprovante de saída.
    Ela vai para "OS finalizadas" e a contagem de dias congela. Uma OS finalizada pode ser **reaberta**.
 
-As cores da lista seguem o status: azul (na bancada), amarelo (aguardando aprovação), verde claro (orçamento aprovado),
-verde escuro (consertado), vermelho (não autorizado / sem conserto) e cinza (finalizada). Os retirados e o
+As cores da lista seguem o status: azul (em análise), amarelo (aguardando aprovação ou peça), verde claro (orçamento
+aprovado), verde escuro (pronto para retirada), vermelho (recusado / sem conserto) e cinza (finalizada). Os retirados e o
 descartado ficam sem cor.
 
 ## Onde ficam os dados (importante)
@@ -103,8 +111,8 @@ O botão **Ler controle conectado** (dentro de cada equipamento) usa a API WebHI
 
 | Controle | Lê |
 |---|---|
-| DualSense | série, cor, modelo da placa, endereço Bluetooth |
-| DualSense Edge | série, cor, endereço Bluetooth |
+| DualSense | série, cor, modelo da placa |
+| DualSense Edge | série, cor |
 | DualShock 4 | série (que é o endereço Bluetooth) e modelo da placa |
 
 Campos que o controle não informa ficam como estavam: a leitura nunca apaga o que você já digitou.

@@ -4,17 +4,26 @@ export const KEY = "estoque_os_v1"; // chave do localStorage onde ficam todos os
 export const KEY_ANTIGA = "estoque_v1"; // sistema de estoque antigo (só leitura, para migrar)
 
 export const STATUS = [
-  "Na bancada",
+  "Em análise",
   "Aguardando aprovação",
   "Orçamento aprovado",
-  "Não autorizado",
-  "Consertado",
+  "Aguardando peça",
+  "Recusado",
+  "Pronto para retirada",
   "Sem conserto",
   "Consertado e retirado",
   "Não autorizado e retirado",
   "Sem conserto e retirado",
   "Descartado", // o equipamento não volta para o cliente (ex.: abandonado ou descartado a pedido dele). Sem cor na lista.
 ];
+
+// Nomes antigos dos status → nome atual. Usado ao carregar dados e backups antigos (model.js), para que
+// OS salvas e o histórico delas passem para os nomes novos em vez de cair no primeiro status da lista.
+export const STATUS_ANTIGOS = {
+  "Na bancada": "Em análise",
+  "Não autorizado": "Recusado",
+  Consertado: "Pronto para retirada",
+};
 
 // Status em que o equipamento já saiu da loja: entregue ao cliente ("… e retirado") ou descartado.
 // Liberam a finalização da OS e contam como saída nos relatórios e no comprovante de saída.
@@ -26,12 +35,13 @@ export const PAGTO = ["Dinheiro", "Cartão crédito", "Cartão débito", "Pix"];
 // Cor do cartão na lista conforme o status (nomes ligados às variáveis CSS --azul, --amarelo...)
 // Status fora desta lista (os "… e retirado" e o "Descartado") ficam sem cor.
 export const COR_STATUS = {
-  "Na bancada": "azul",
+  "Em análise": "azul",
   "Aguardando aprovação": "amarelo",
   "Orçamento aprovado": "verdeclaro",
-  "Não autorizado": "vermelho",
+  "Aguardando peça": "amarelo",
+  Recusado: "vermelho",
   "Sem conserto": "vermelho",
-  Consertado: "verdeescuro",
+  "Pronto para retirada": "verdeescuro",
 };
 
 export const LINKS = [

@@ -12,11 +12,13 @@ import { fmtDia, fmtHora, moeda, numOS, same } from "../../lib/utils.js";
 const unicos = (lista) => [...new Set(lista.filter(Boolean))];
 
 // Nome da loja (e CNPJ, se cadastrado) no topo
-function Cabecalho({ loja, cnpj }) {
+// Se a loja tem logo cadastrada (aba Configurações), ela aparece à esquerda do nome.
+function Cabecalho({ loja, cnpj, logo }) {
   return (
     <div className="cp-cab">
+      {logo ? <img className="cp-logo" src={logo} alt="" /> : null}
       <span className="cp-loja">{loja}</span>
-      {cnpj ? <span>CNPJ {cnpj}</span> : null}
+      {cnpj ? <span className="cp-cnpj">CNPJ {cnpj}</span> : null}
     </div>
   );
 }
@@ -40,9 +42,9 @@ function Cliente({ c }) {
   );
 }
 
-// Equipamento, marca, aparelho, modelo, acessórios e série (mais cor, placa e Bluetooth quando existirem)
+// Equipamento, marca, aparelho, modelo, acessórios e série (mais cor e placa quando existirem)
 function DadosEquip({ e, acessorios }) {
-  const extras = [e.cor && `Cor: ${e.cor}`, e.modeloPlaca && !ehControle(e) && `Placa: ${e.modeloPlaca}`, e.enderecoBluetooth && `Bluetooth: ${e.enderecoBluetooth}`].filter(Boolean);
+  const extras = [e.cor && `Cor: ${e.cor}`, e.modeloPlaca && !ehControle(e) && `Placa: ${e.modeloPlaca}`].filter(Boolean);
   return (
     <div className="cp-sec">
       <div className="cp-lin">
@@ -72,13 +74,13 @@ function Texto({ titulo, texto }) {
 
 // ---------- entrada ----------
 
-function ViaEntrada({ db, o, c, lista, interna, tecnicos, loja, cnpj }) {
+function ViaEntrada({ db, o, c, lista, interna, tecnicos, loja, cnpj, logo }) {
   const situacao = unicos(lista.map((e) => e.status)).join(" / ");
   // condições cadastradas em Cadastros (uma por linha); sem nenhuma, a seção não aparece
   const condicoes = db.config.condicoesEntrada.split("\n").map((t) => t.trim()).filter(Boolean);
   return (
     <section className="cp-via">
-      <Cabecalho loja={loja} cnpj={cnpj} />
+      <Cabecalho loja={loja} cnpj={cnpj} logo={logo} />
       <Titulo texto={`COMPROVANTE DE ENTRADA${interna ? " INTERNO" : ""} - OS Nº ${numOS(o.numero)}`} aberta={o.abertaEm} />
       <Cliente c={c} />
       {lista.map((e) => (
@@ -118,7 +120,7 @@ function textoGarantia(comGarantia) {
   return comGarantia.map((e) => `${e.garantiaDias} dias (${e.equipamento || "equipamento"})`).join(", ");
 }
 
-function Saida({ db, o, c, lista, tecnicos, loja, cnpj }) {
+function Saida({ db, o, c, lista, tecnicos, loja, cnpj, logo }) {
   const retirados = lista.filter((e) => RETIRADOS.includes(e.status));
   const quando = retirados.map((e) => dataSaida(o, e)).sort().at(-1);
   const comGarantia = lista.filter((e) => e.status === "Consertado e retirado" && e.garantiaDias != null);
@@ -133,7 +135,7 @@ function Saida({ db, o, c, lista, tecnicos, loja, cnpj }) {
 
   return (
     <section className="cp-via">
-      <Cabecalho loja={loja} cnpj={cnpj} />
+      <Cabecalho loja={loja} cnpj={cnpj} logo={logo} />
       <Titulo texto={`ORDEM DE SERVIÇO Nº ${numOS(o.numero)}`} aberta={o.abertaEm} />
       <Cliente c={c} />
       <div className="cp-centro">COMPROVANTE DE SAÍDA - TERMOS DE GARANTIA</div>
@@ -193,7 +195,7 @@ export default function ImpressaoOS({ db, o, tipo, idx }) {
   const tecnicos = unicos(lista.map(nomeTec)).join(", ");
   const loja = db.config.nomeLoja || "Assistência técnica";
   const cnpj = db.config.cnpj;
-  const comum = { db, o, c, lista, tecnicos, loja, cnpj };
+  const comum = { db, o, c, lista, tecnicos, loja, cnpj, logo: db.config.logo };
 
   return (
     <div className="cp">

@@ -16,7 +16,6 @@ export const novoEquip = () => ({
   serie: "",
   cor: "",
   modeloPlaca: "",
-  enderecoBluetooth: "",
   tecnicoId: "",
   relato: "",
   problema: "",

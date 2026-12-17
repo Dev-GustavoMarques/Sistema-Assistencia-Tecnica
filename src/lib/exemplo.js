@@ -70,7 +70,7 @@ export function dadosExemplo() {
     insumos: [],
     status,
     statusAlteradoEm: ago(dSt),
-    historicoStatus: [{ status: "Na bancada", em: ago(dAb) }, ...(status !== "Na bancada" ? [{ status, em: ago(dSt) }] : [])],
+    historicoStatus: [{ status: "Em análise", em: ago(dAb) }, ...(status !== "Em análise" ? [{ status, em: ago(dSt) }] : [])],
     ...extra,
   });
   const os = (numero, ci, dAb, equipamentos, extra = {}) => ({
@@ -90,7 +90,7 @@ export function dadosExemplo() {
       0,
       40,
       [
-        eq(0, 0, "PS5", "Na bancada", 33, 40, { relato: "Não liga." }),
+        eq(0, 0, "PS5", "Em análise", 33, 40, { relato: "Não liga." }),
         eq(1, 0, "DualSense", "Aguardando aprovação", 2, 40, {
           relato: "Analógico andando sozinho.",
           problema: "Drift no analógico esquerdo.",
@@ -102,7 +102,7 @@ export function dadosExemplo() {
     ),
     os(2, 1, 40, [eq(1, 0, "DualSense", "Aguardando aprovação", 38, 40, { relato: "Botão R1 falhando.", valor: 9000 })]),
     os(3, 2, 40, [
-      eq(0, 1, "Xbox Series S", "Consertado", 31, 40, {
+      eq(0, 1, "Xbox Series S", "Pronto para retirada", 31, 40, {
         relato: "Sem imagem.",
         problema: "Porta HDMI danificada.",
         servico: "Troca da porta HDMI.",

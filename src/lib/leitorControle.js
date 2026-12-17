@@ -96,20 +96,15 @@ function placaDualShock4(hwVerMinor) {
   return "";
 }
 
-async function enderecoBluetoothDualSense(device) {
-  await enviarFeature(device, 0x80, [9, 2]);
-  const data = await receberFeature(device, 0x81);
-  return formatarMac(data, 4);
-}
-
 async function lerDualShock4(device) {
-  const serial = formatarMac(await receberFeature(device, 0x12), 1); // o "serial" exposto do DS4 é o endereço Bluetooth
-  let modeloPlaca = "", enderecoBluetooth = serial; // no DS4, série e endereço Bluetooth são o mesmo dado
+  // o "serial" exposto do DS4 é o endereço Bluetooth: é ele que vai no campo Série (o sistema não tem campo separado)
+  const serial = formatarMac(await receberFeature(device, 0x12), 1);
+  let modeloPlaca = "";
   try {
     const info = await receberFeature(device, 0xa3);
     if (info.buffer.byteLength >= 0x25) modeloPlaca = placaDualShock4(info.getUint16(0x23, true));
   } catch { /* alguns clones não respondem a este relatório; segue sem o modelo da placa */ }
-  return { serial, cor: "", modeloPlaca, enderecoBluetooth };
+  return { serial, cor: "", modeloPlaca };
 }
 
 async function lerDualSense(device, ehEdge) {
@@ -122,9 +117,7 @@ async function lerDualSense(device, ehEdge) {
       if (info.buffer.byteLength === 64) modeloPlaca = placaDualSense(info.getUint32(24, true));
     } catch { /* segue sem o modelo da placa */ }
   }
-  let enderecoBluetooth = "";
-  try { enderecoBluetooth = await enderecoBluetoothDualSense(device); } catch { /* segue sem o endereço */ }
-  return { serial, cor, modeloPlaca, enderecoBluetooth };
+  return { serial, cor, modeloPlaca };
 }
 
 async function lerDados(device) {
@@ -133,14 +126,14 @@ async function lerDados(device) {
   if (device.productId === 0x0df2) return await lerDualSense(device, true);
   // VR2: só o serial (as demais informações não se aplicam a este acessório)
   const serial = await lerInfoSistema(device, 1, 19, 17);
-  return { serial, cor: "", modeloPlaca: "", enderecoBluetooth: "" };
+  return { serial, cor: "", modeloPlaca: "" };
 }
 
 /**
  * Abre a janela de seleção do navegador, conecta o controle escolhido,
- * lê modelo, série, cor, modelo da placa e endereço Bluetooth (quando aplicável),
+ * lê modelo, série, cor e modelo da placa (no DualShock 4 a série é o endereço Bluetooth),
  * e fecha a conexão.
- * @returns {Promise<{modelo:string, serial:string, cor:string, modeloPlaca:string, enderecoBluetooth:string}>}
+ * @returns {Promise<{modelo:string, serial:string, cor:string, modeloPlaca:string}>}
  */
 export async function lerControleConectado() {
   if (!("hid" in navigator)) {
@@ -154,7 +147,7 @@ export async function lerControleConectado() {
     if (!device.opened) await device.open();
     const dados = await lerDados(device);
     if (!dados.serial) throw new Error("Não foi possível ler o número de série deste controle.");
-    return { modelo, serial: dados.serial, cor: dados.cor, modeloPlaca: dados.modeloPlaca, enderecoBluetooth: dados.enderecoBluetooth };
+    return { modelo, serial: dados.serial, cor: dados.cor, modeloPlaca: dados.modeloPlaca };
   } finally {
     if (device.opened) await device.close();
   }

@@ -25,7 +25,6 @@ React 19 + Vite, testes com Vitest, dados no localStorage do navegador, publicad
 
 ## Visual
 - Estilização e mudanças visuais seguem a mesma regra de PR das demais: só quando o usuário pedir.
-- Mudanças funcionais vão em branch separada da estilização.
 - Pedido de **modelo visual** (layout, aparência, "como ficaria"): entregar só o visual, como protótipo estático em
   HTML + print PNG, sem mexer no código do sistema. Só implementar no código quando o usuário pedir. Objetivo: gastar
   menos tokens enquanto o visual ainda está sendo decidido.

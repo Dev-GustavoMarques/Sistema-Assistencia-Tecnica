@@ -65,9 +65,9 @@ describe("salvar OS e estoque", () => {
     const r1 = aplicarSalvarOS(d, formNova([eqForm()]));
     const eid = r1.os.equipamentos[0].eid;
     r1.os.equipamentos[0].statusAlteradoEm = "2020-01-01T00:00:00.000Z";
-    aplicarSalvarOS(d, { id: r1.os.id, clienteId: 1, acessorios: "", equips: [eqForm({ eid, status: "Consertado" })] });
+    aplicarSalvarOS(d, { id: r1.os.id, clienteId: 1, acessorios: "", equips: [eqForm({ eid, status: "Pronto para retirada" })] });
     const e = acharOrdem(d, r1.os.id).equipamentos[0];
-    expect(e.historicoStatus.map((h) => h.status)).toEqual(["Na bancada", "Consertado"]);
+    expect(e.historicoStatus.map((h) => h.status)).toEqual(["Em análise", "Pronto para retirada"]);
     expect(e.statusAlteradoEm).not.toBe("2020-01-01T00:00:00.000Z");
   });
 });
@@ -205,7 +205,7 @@ describe("relatórios e avisos", () => {
     expect(ok.fim.getDate()).toBe(3);
   });
   it("aviso: só OS abertas paradas há 30+ dias e sem aviso recente", () => {
-    const e = (d) => ({ status: "Na bancada", statusAlteradoEm: dia(d), equipamento: "Console", marca: "Sony", modelo: "PS5" });
+    const e = (d) => ({ status: "Em análise", statusAlteradoEm: dia(d), equipamento: "Console", marca: "Sony", modelo: "PS5" });
     expect(osParaAviso({ finalizada: false, equipamentos: [e(10)] })).toBeNull();
     expect(osParaAviso({ finalizada: false, equipamentos: [e(10), e(40)] }).dias).toBe(40);
     expect(osParaAviso({ finalizada: true, equipamentos: [e(40)] })).toBeNull();
@@ -235,13 +235,13 @@ describe("lista de OS", () => {
   it("busca por nome, número e telefone; ordena e filtra", () => {
     const d = base();
     aplicarSalvarOS(d, formNova([eqForm()]));
-    aplicarSalvarOS(d, formNova([eqForm({ equipamento: "Controle", status: "Consertado" })]));
+    aplicarSalvarOS(d, formNova([eqForm({ equipamento: "Controle", status: "Pronto para retirada" })]));
     const f = { finalizadas: false, busca: "", status: "", equip: "", ordem: "numero", dir: "desc" };
     expect(gruposDaLista(d, f).map((g) => g.o.numero)).toEqual([2, 1]);
     expect(gruposDaLista(d, { ...f, busca: "maria" })).toHaveLength(2);
     expect(gruposDaLista(d, { ...f, busca: "2" }).map((g) => g.o.numero)).toEqual([2]);
     expect(gruposDaLista(d, { ...f, busca: "98888" })).toHaveLength(2);
-    expect(gruposDaLista(d, { ...f, status: "Consertado" })).toHaveLength(1);
+    expect(gruposDaLista(d, { ...f, status: "Pronto para retirada" })).toHaveLength(1);
     expect(gruposDaLista(d, { ...f, equip: "t:controle" })).toHaveLength(1);
     expect(gruposDaLista(d, { ...f, finalizadas: true })).toHaveLength(0);
   });
@@ -352,7 +352,7 @@ describe("filtros da aba Avisos", () => {
   const dia = (n) => new Date(Date.now() - n * 864e5).toISOString();
   const os = (numero, aberta, parada, equipamento, aparelho = "") => ({
     id: numero, numero, finalizada: false, abertaEm: dia(aberta),
-    equipamentos: [{ equipamento, aparelho, status: "Consertado", statusAlteradoEm: dia(parada) }],
+    equipamentos: [{ equipamento, aparelho, status: "Pronto para retirada", statusAlteradoEm: dia(parada) }],
   });
   function db() {
     const d = vazio();

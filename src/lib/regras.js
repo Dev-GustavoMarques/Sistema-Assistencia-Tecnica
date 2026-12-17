@@ -124,7 +124,6 @@ export function aplicarSalvarOS(db, form) {
       serie: f.serie.trim(),
       cor: (f.cor || "").trim(),
       modeloPlaca: (f.modeloPlaca || "").trim(),
-      enderecoBluetooth: (f.enderecoBluetooth || "").trim(),
       tecnicoId: f.tecnicoId || null,
       relato: f.relato,
       problema: f.problema,

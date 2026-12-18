@@ -8,6 +8,10 @@ Como o código está organizado: [GUIA-DO-CODIGO.md](GUIA-DO-CODIGO.md).
 ### Base
 - [x] Sistema refeito em React + Vite, com dados no navegador (localStorage) e testes com Vitest.
 - [x] Verificação automática em todo PR (testes e build no GitHub Actions); publicação na Vercel.
+- [x] Backup em arquivo JSON (exportar e importar), com lembretes de horário e cópia guardada antes de importar.
+- [x] Leitor de controle PlayStation por USB (WebHID): preenche série, cor e modelo da placa.
+- [x] Anotações livres e janela de ferramentas (links úteis).
+- [x] Aba Configurações: técnicos, nome e CNPJ da loja, condições de serviço (só no navegador e no backup).
 
 ### Ordens de serviço
 - [x] OS com vários equipamentos; cada um com status, técnico, valores, pagamento, garantia, insumos e produtos.

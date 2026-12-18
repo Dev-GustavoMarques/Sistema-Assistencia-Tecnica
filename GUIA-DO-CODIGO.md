@@ -54,8 +54,9 @@ Criado por `vazio()` em `src/lib/model.js`:
 
 - Cada **OS** tem cliente, acessórios e uma lista de **equipamentos**. Status, técnico, relato, problema, serviço,
   valor, desconto, pagamento, garantia, insumos, produtos e atalhos ficam **no equipamento**, não na OS.
-- O formulário usa um formato próprio (valores em texto, como `valorTxt`): `paraForm` e `equipSalvo` em
-  `lib/formOS.js` convertem entre os dois.
+- O formulário usa um formato próprio (valores em texto, como `valorTxt`). `paraForm` (em `lib/formOS.js`) converte
+  do banco para o formulário; a volta é feita por `aplicarSalvarOS` (em `lib/regras.js`), que monta o equipamento
+  **campo por campo**: campo que não estiver listado ali some ao salvar.
 - Nome da loja, CNPJ, logo e condições de serviço ficam só em `config`, no navegador e no backup. **Nunca no código**:
   o repositório é público.
 
@@ -84,10 +85,11 @@ src/
   styles.css              layout e tema escuro; cores em variáveis no :root; regras de impressão (@page, A4)
   estilo.css              animações (classes an-), hover, janelas, listas de seleção e animações dos atalhos
 
-  lib/                    regras, sem nada de tela; cada arquivo importante tem um .test.js ao lado
+  lib/                    regras, sem nada de tela; testes em *.test.js ao lado (formOS, backup e leitorControle
+                          não têm arquivo próprio: os dois primeiros são testados por regras, model e atalhos)
     model.js              banco vazio, sanitizadores, migração de OS, normalizar, carregar e salvar no navegador
     regras.js             OS (salvar, finalizar, reabrir, excluir), estoque, vendas, relatórios, avisos, buscas
-    formOS.js             equipamento em branco, conversão formulário ⇄ banco, total do formulário
+    formOS.js             equipamento em branco, banco → formulário (paraForm), estado inicial e total do formulário
     atalhos.js            atalhos da OS de Controle: marcar/desmarcar e manter os textos em dia
     catalogo.js           catálogo em 4 níveis: sugestões, colunas da aba Cadastros, validações
     backup.js             montar, baixar e ler o arquivo de backup
@@ -102,14 +104,15 @@ src/
     OSList.jsx            lista de OS (em aberto e finalizadas), busca e filtros
     TipoOS.jsx            primeira tela do "+ Nova OS": escolha do tipo
     OSForm.jsx            janela da OS: cliente, equipamentos, salvar, finalizar, reabrir, excluir, PDFs
-    EquipForm.jsx         um equipamento dentro da OS (catálogo, status, textos, valores, leitor de controle)
+    EquipForm.jsx         um equipamento dentro da OS (catálogo, status, textos, valores, insumos e produtos
+                          usados, leitor de controle)
     AtalhosControle.jsx   painel de defeito → diagnóstico → "cliente não quer fazer" da OS de Controle
-    SecaoEstoque.jsx      insumos e produtos usados no equipamento
     GarantiaPDF.jsx       escolha dos dias de garantia antes do PDF de saída
     Clientes.jsx          aba Clientes e janela do cliente com as OS dele
     AvisoRepetido.jsx     "cliente já cadastrado?" (mesmo nome ou telefone)
     Cadastros.jsx         catálogo em 4 colunas
-    Estoque.jsx           aba Estoque (insumos e produtos)
+    Estoque.jsx           aba Estoque: junta as duas tabelas, o histórico e a impressão
+    SecaoEstoque.jsx      uma tabela do estoque (insumos ou produtos para revenda; só muda o preço de venda)
     HistoricoPeriodo.jsx  movimentações do estoque num período
     Vendas.jsx            vendas avulsas
     Avisos.jsx            OS paradas, mensagem e link do WhatsApp
@@ -131,11 +134,15 @@ src/
 
 `OSForm` chama `update((d) => aplicarSalvarOS(d, form))` (`lib/regras.js`):
 
-1. `planoInsumos` / `planoProdutos` comparam o que a OS tinha com o que tem agora e dizem o que entra e o que sai
+1. Confere cliente, nome do equipamento, valor e desconto; qualquer erro devolve `{ erro }` e nada é salvo.
+2. Monta cada equipamento campo por campo. Se o status mudou, grava a data (`statusAlteradoEm`, usada na contagem de
+   dias) e acrescenta uma linha em `historicoStatus`.
+3. `planoInsumos` / `planoProdutos` comparam o que a OS tinha com o que tem agora e dizem o que entra e o que sai
    do estoque (estornos primeiro, para liberar estoque antes das saídas).
-2. `faltaEstoque` confere se o estoque aguenta; se não, devolve `{ erro }` e nada é salvo.
-3. `movimentar` altera as quantidades e registra cada movimento no histórico do item.
-4. A OS nova ganha o número de `config.proximoNumero`.
+4. `faltaEstoque` confere se o estoque aguenta; se não, devolve `{ erro }` e nada é salvo.
+5. A OS nova ganha o número de `config.proximoNumero`.
+6. `movimentar` altera as quantidades e registra cada movimento no histórico do item.
+7. Devolve um aviso com os insumos que ficaram abaixo do mínimo.
 
 `excluirOS` devolve ao estoque o que a OS tinha usado (quando a pessoa marca essa opção). `finalizarOS` só passa se
 `validarFinalizacao` aceitar: todos os equipamentos retirados ou descartados (`RETIRADOS` em `constants.js`) e valor e
@@ -158,8 +165,9 @@ Três arquivos trabalham juntos:
 
 - `src/data/frasesControle.js`: **só dados**. Defeitos, diagnósticos, recusas, botões de PlayStation e Xbox, com as
   frases que vão para o texto. O comentário no topo explica cada campo.
-- `src/lib/atalhos.js`: **só regras**. Marcar, desmarcar e escolher lado, modelo ou botões. Cada função recebe o
-  estado e devolve um novo, sem mexer em tela.
+- `src/lib/atalhos.js`: **só regras**. Marcar, desmarcar e escolher lado, modelo ou botões. Cada função
+  (`alternarItem`, `alternarLado`, `escolherModelo`, `alternarBotao`, `limparBotoes`) recebe o estado do equipamento
+  (`{ relato, problema, atalhos }`) e devolve `{ patch, aviso }`: os campos a gravar e o aviso para a pessoa (ou "").
 - `src/components/AtalhosControle.jsx`: **só tela**. Os chips, a caixa "Quais botões?" e as animações.
 
 ### O que fica guardado no equipamento
@@ -182,18 +190,25 @@ editar à mão. Por isso o sistema não reescreve o texto inteiro. A cada clique
 1. calcula as frases do estado antigo e do novo (`frasesDoEstado`);
 2. para cada item, **troca a frase no lugar** (ex.: mudou o lado), **tira** a frase (desmarcou) ou **acrescenta** no
    fim (marcou);
-3. se não acha a frase antiga no texto (porque foi editada à mão), não apaga nada e mostra um aviso para conferir.
+3. se não acha a frase antiga no texto (porque foi editada à mão), não apaga nada e mostra um aviso para conferir;
+   quando a frase só mudou (ex.: outro lado), a nova vai para o fim do texto.
 
 ### Regras que parecem estranhas, mas são de propósito
 
 - **Desmarcar um defeito** tira os diagnósticos que ele sugeriu (`sugere`), menos os que outro defeito marcado
   também sugere.
 - **Recusas** ("Cliente não quer fazer…") viram **uma frase só** no relato ("Cliente não quer trocar X e Y.").
-  O diagnóstico com a mesma `peca` sai do problema constatado e aparece riscado. Uma recusa sem lado escolhido vale
-  para os dois lados.
-- **Ids nunca mudam.** Uma OS antiga guarda os ids marcados e procura a frase pelo texto: mudar o id ou a frase de
-  um item já usado faz o sistema não achar a frase antiga (e só avisar). Para aposentar um item, marque-o com
-  `antigo: true`: ele some da tela e só aparece nas OS que já o têm marcado, para poder desmarcar.
+  O diagnóstico com a mesma `peca` sai do problema constatado e aparece riscado. Em item com lados, só o lado recusado
+  sai: troca dos dois analógicos + recusa do direito deixa "Analógico esquerdo…". Uma recusa sem lado escolhido vale
+  para os dois lados (`efeitoRecusa`).
+- **Ids e frases de itens já usados não mudam.** Uma OS antiga guarda os ids marcados, e a frase é procurada no
+  texto pelo conteúdo:
+  - **trocar a frase** faz o sistema não achar a antiga ao desmarcar (ele não apaga nada e avisa);
+  - **trocar o id ou apagar o item** é pior: `sanitizarAtalhos` descarta ids desconhecidos sem avisar, a opção some
+    da OS e a frase fica no texto para sempre.
+
+  Para aposentar um item, deixe-o no arquivo com `antigo: true`: ele some da tela e só aparece nas OS que já o têm
+  marcado, para poder desmarcar.
 - `plataformasDoAparelho` lê o campo **Aparelho** para decidir a caixa de botões: "xbox" → Xbox; "playstation",
   "dualsense", "dualshock" ou "ps4/ps5" → PlayStation; vazio ou desconhecido → as duas.
 
@@ -223,7 +238,7 @@ editar à mão. Por isso o sistema não reescreve o texto inteiro. A cada clique
 
   Quem ativa "reduzir movimento" no sistema operacional vê tudo sem animação (regra em `estilo.css`).
 - **Janelas:** o `Dialog` impede o Esc e o clique no fundo de fecharem a janela, para não perder o que foi digitado.
-  Na janela da OS quem rola é `.dlg-rolagem`, para o X ficar sempre no canto.
+  Em toda janela quem rola é `.dlg-rolagem` (e não a janela), para o X ficar sempre no canto.
 
 ## Testes e CI
 
@@ -236,11 +251,11 @@ editar à mão. Por isso o sistema não reescreve o texto inteiro. A cada clique
 
 | Quero… | Onde mexer |
 |---|---|
-| novo status | `STATUS` e `COR_STATUS` em `constants.js`; se só mudar o nome, ponha o antigo em `STATUS_ANTIGOS` |
+| novo status | `STATUS` e `COR_STATUS` em `constants.js`; se o aparelho sai da loja, também `RETIRADOS`; se só mudar o nome, ponha o antigo em `STATUS_ANTIGOS`. Atenção: `"Consertado e retirado"` está escrito direto em `regras.js`, `OSForm.jsx`, `EquipForm.jsx`, `Relatorios.jsx` e `ImpressaoOS.jsx` (garantia e pagamento pendente); renomeá-lo exige procurar no código |
 | nova forma de pagamento | `PAGTO` em `constants.js` |
 | novo link nas ferramentas | `LINKS` em `constants.js` |
 | nova chave no banco | `vazio()` e `normalizar()` em `model.js`, `dadosDoBackup` em `backup.js` e um teste em `model.test.js` |
-| novo campo no equipamento | `novoEquip`, `paraForm` e `equipSalvo` em `formOS.js`, e `migrarOS` em `model.js` (valor padrão nas OS antigas) |
+| novo campo no equipamento | `novoEquip` e `paraForm` em `formOS.js`, o objeto montado em `aplicarSalvarOS` (`regras.js`; sem isso o campo some ao salvar) e `migrarOS` em `model.js` (valor padrão nas OS antigas) |
 | novo ícone no menu | `CAMINHOS` em `Icones.jsx` |
 | nova frase de atalho | `frasesControle.js` (ver "Como acrescentar uma frase") |
 

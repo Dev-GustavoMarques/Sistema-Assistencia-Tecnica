@@ -175,6 +175,10 @@ A ideia central: **as regras ficam em `src/lib`** (funções simples que recebem
 **as telas em `src/components`** só mostram dados e chamam essas regras. Por isso as regras têm testes automáticos
 (`*.test.js`) e as telas são mais curtas.
 
+Detalhes de como o código funciona por dentro (fluxo dos dados, atalhos do Controle, animações, receitas para
+mudanças comuns) estão no [GUIA-DO-CODIGO.md](GUIA-DO-CODIGO.md). O que foi feito e o que falta está no
+[ROADMAP.md](ROADMAP.md).
+
 ## Tecnologias
 
 React 19, Vite, Vitest (testes) e GitHub Actions. Sem bibliotecas de interface nem de estado: só React.

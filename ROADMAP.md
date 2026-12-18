@@ -32,6 +32,7 @@ Como o código está organizado: [GUIA-DO-CODIGO.md](GUIA-DO-CODIGO.md).
 
 ### Estoque, vendas e relatórios
 - [x] Insumos separados dos produtos para revenda; baixa automática ao salvar a OS e estorno ao editar ou excluir.
+- [x] Quantidade mínima com aviso de "abaixo do mínimo", histórico de movimentação e relatório de estoque impresso.
 - [x] Vendas avulsas.
 - [x] Relatórios de OS por período, com forma de pagamento; histórico do estoque por período.
 

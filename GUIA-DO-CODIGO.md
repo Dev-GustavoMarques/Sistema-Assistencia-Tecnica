@@ -6,7 +6,7 @@ Como o sistema é organizado por dentro, para quem vai mexer no código. O que o
 ## A ideia em uma frase
 
 Tudo roda no navegador: o "banco de dados" é um objeto JavaScript guardado no `localStorage`. **As regras ficam em
-`src/lib`** (funções puras, com testes) e **as telas em `src/components`** só mostram dados e chamam essas regras.
+`src/lib`** (funções sem nada de tela, com testes; as de gravar alteram a cópia do banco que recebem) e **as telas em `src/components`** só mostram dados e chamam essas regras.
 
 ## Como uma alteração chega ao banco
 
@@ -56,22 +56,25 @@ Criado por `vazio()` em `src/lib/model.js`:
   valor, desconto, pagamento, garantia, insumos, produtos e atalhos ficam **no equipamento**, não na OS.
 - O formulário usa um formato próprio (valores em texto, como `valorTxt`). `paraForm` (em `lib/formOS.js`) converte
   do banco para o formulário; a volta é feita por `aplicarSalvarOS` (em `lib/regras.js`), que monta o equipamento
-  **campo por campo**: campo que não estiver listado ali some ao salvar.
+  **campo por campo**: campo que não estiver listado ali some ao salvar. `migrarOS` (em `lib/model.js`), que roda a
+  cada carregamento, também monta o equipamento campo por campo: campo que não estiver lá some ao recarregar.
 - Nome da loja, CNPJ, logo e condições de serviço ficam só em `config`, no navegador e no backup. **Nunca no código**:
   o repositório é público.
 
 ### Dados antigos e importados
 
-Tudo que vem de fora (localStorage antigo, backup) passa por `normalizar()` em `lib/model.js`, que devolve um banco
-válido e completo:
+Tudo que vem de fora (localStorage, backup, dados de exemplo) passa por `normalizar()` em `lib/model.js`, que parte
+de `vazio()` e copia **chave por chave** o que é válido (chave que não estiver ali some ao recarregar):
 
-- os `sanitizar*` descartam itens inválidos (sem id, quantidade ≤ 0, etc.);
+- os `sanitizar*` descartam itens inválidos (sem nome, insumo usado sem `insumoId` ou com quantidade ≤ 0, etc.) e
+  dão um id novo a quem não tem;
 - `migrarOS` converte OS do formato antigo (um equipamento só, campos na OS) e troca nomes antigos de status
   (`STATUS_ANTIGOS` em `constants.js`), inclusive no histórico;
 - o catálogo antigo de 3 níveis vira 4 níveis (os "modelos" antigos viram aparelhos);
 - `sanitizarAtalhos` (em `lib/atalhos.js`) limpa os atalhos de controle.
 
-Se o localStorage estiver corrompido, `carregar()` guarda uma cópia dele e começa vazio, sem perder nada.
+Se o localStorage estiver corrompido, `carregar()` tenta guardar uma cópia em `estoque_os_v1_corrompido`, avisa e
+começa vazio. Na primeira abertura, traz o estoque do sistema anterior (`KEY_ANTIGA`), se existir.
 
 ## Mapa dos arquivos
 
@@ -125,7 +128,8 @@ src/
     FiltroEquip.jsx       filtro por tipo ou aparelho
     animacao.jsx          peças de animação reutilizáveis (ver "Visual")
     Icones.jsx            ícones SVG do menu
-    impressao/            o que sai no papel: comprovantes de entrada e saída, relatórios de OS e de estoque
+    impressao/            o que sai no papel: ImpressaoOS.jsx (comprovantes de entrada e saída),
+                          ImpressaoRelatorioOS.jsx (relatório de OS) e ImpressaoEstoque.jsx (relatório de estoque)
 ```
 
 ## Fluxos principais
@@ -144,9 +148,9 @@ src/
 6. `movimentar` altera as quantidades e registra cada movimento no histórico do item.
 7. Devolve um aviso com os insumos que ficaram abaixo do mínimo.
 
-`excluirOS` devolve ao estoque o que a OS tinha usado (quando a pessoa marca essa opção). `finalizarOS` só passa se
-`validarFinalizacao` aceitar: todos os equipamentos retirados ou descartados (`RETIRADOS` em `constants.js`) e valor e
-pagamento informados nos consertados.
+`excluirOS` devolve ao estoque o que a OS tinha usado (quando a pessoa marca essa opção). `finalizarOS` não confere
+nada: quem confere é `validarFinalizacao`, que o `OSForm` chama antes (todos os equipamentos retirados ou descartados,
+`RETIRADOS` em `constants.js`, e valor e pagamento informados nos "Consertado e retirado").
 
 ### Impressão
 
@@ -201,9 +205,10 @@ editar à mão. Por isso o sistema não reescreve o texto inteiro. A cada clique
   O diagnóstico com a mesma `peca` sai do problema constatado e aparece riscado. Em item com lados, só o lado recusado
   sai: troca dos dois analógicos + recusa do direito deixa "Analógico esquerdo…". Uma recusa sem lado escolhido vale
   para os dois lados (`efeitoRecusa`).
-- **Ids e frases de itens já usados não mudam.** Uma OS antiga guarda os ids marcados, e a frase é procurada no
-  texto pelo conteúdo:
-  - **trocar a frase** faz o sistema não achar a antiga ao desmarcar (ele não apaga nada e avisa);
+- **Id de item já usado não muda; frase pode mudar, com um efeito.** Uma OS antiga guarda os ids marcados, e a frase é
+  procurada no texto pelo conteúdo:
+  - **trocar a frase** é permitido (o cabeçalho de `frasesControle.js` diz o mesmo), mas nas OS antigas o sistema não
+    acha a frase velha ao desmarcar: não apaga nada e avisa para apagar à mão;
   - **trocar o id ou apagar o item** é pior: `sanitizarAtalhos` descarta ids desconhecidos sem avisar, a opção some
     da OS e a frase fica no texto para sempre.
 
@@ -251,11 +256,11 @@ editar à mão. Por isso o sistema não reescreve o texto inteiro. A cada clique
 
 | Quero… | Onde mexer |
 |---|---|
-| novo status | `STATUS` e `COR_STATUS` em `constants.js`; se o aparelho sai da loja, também `RETIRADOS`; se só mudar o nome, ponha o antigo em `STATUS_ANTIGOS`. Atenção: `"Consertado e retirado"` está escrito direto em `regras.js`, `OSForm.jsx`, `EquipForm.jsx`, `Relatorios.jsx` e `ImpressaoOS.jsx` (garantia e pagamento pendente); renomeá-lo exige procurar no código |
-| nova forma de pagamento | `PAGTO` em `constants.js` |
+| novo status | `STATUS` e `COR_STATUS` em `constants.js`; se o aparelho sai da loja, também `RETIRADOS`; se mudar o nome ou tirar um status, ponha o antigo em `STATUS_ANTIGOS`, senão `migrarOS` joga os equipamentos com ele de volta para "Em análise" ao recarregar. Atenção: `"Consertado e retirado"` está escrito direto em `regras.js`, `OSForm.jsx`, `EquipForm.jsx`, `Relatorios.jsx` e `ImpressaoOS.jsx` (garantia e pagamento pendente); renomeá-lo exige procurar no código |
+| nova forma de pagamento | `PAGTO` em `constants.js`. Cuidado ao renomear ou tirar uma: ao recarregar, o pagamento que não está na lista fica vazio nas OS e vira "Dinheiro" (o primeiro da lista) nas vendas. O mesmo vale para `GARANTIA_OPCOES` (prazo fora da lista volta a 90 dias) |
 | novo link nas ferramentas | `LINKS` em `constants.js` |
-| nova chave no banco | `vazio()` e `normalizar()` em `model.js`, `dadosDoBackup` em `backup.js` e um teste em `model.test.js` |
-| novo campo no equipamento | `novoEquip` e `paraForm` em `formOS.js`, o objeto montado em `aplicarSalvarOS` (`regras.js`; sem isso o campo some ao salvar) e `migrarOS` em `model.js` (valor padrão nas OS antigas) |
+| nova chave no banco | `vazio()` e `normalizar()` em `model.js` (sem isso a chave some ao recarregar), `dadosDoBackup` em `backup.js` e um teste em `model.test.js` |
+| novo campo no equipamento | `novoEquip` e `paraForm` em `formOS.js`, o objeto montado em `aplicarSalvarOS` (`regras.js`; sem isso o campo some ao salvar) e o objeto montado em `migrarOS` (`model.js`; sem isso o campo some ao recarregar, e é ali que as OS antigas ganham o valor padrão) |
 | novo ícone no menu | `CAMINHOS` em `Icones.jsx` |
 | nova frase de atalho | `frasesControle.js` (ver "Como acrescentar uma frase") |
 

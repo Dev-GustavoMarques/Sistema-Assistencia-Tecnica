@@ -4,6 +4,7 @@
 import { STATUS, RETIRADOS, COR_STATUS, GARANTIA_OPCOES } from "../constants.js";
 import { uid, iso, norm, same, diasEntre, parseMoeda, ptSort, deInput, dataBR, digitos } from "./utils.js";
 import { ehControle } from "./catalogo.js";
+import { copiarAtalhos } from "./atalhos.js";
 
 // ---------- buscas por id ----------
 export const acharCliente = (db, id) => db.clientes.find((c) => same(c.id, id));
@@ -135,7 +136,7 @@ export function aplicarSalvarOS(db, form) {
       pagamento: f.pagamento,
       insumos: f.insumos.map((x) => ({ ...x })),
       produtos: f.produtos.map((x) => ({ ...x })),
-      ...(f.atalhos ? { atalhos: { ...f.atalhos, marcados: [...f.atalhos.marcados], modelos: { ...f.atalhos.modelos } } } : {}),
+      ...(f.atalhos ? { atalhos: copiarAtalhos(f.atalhos) } : {}),
       status: f.status,
       statusAlteradoEm: velho ? velho.statusAlteradoEm : agora,
       historicoStatus: velho ? velho.historicoStatus.slice() : [{ status: f.status, em: agora }],

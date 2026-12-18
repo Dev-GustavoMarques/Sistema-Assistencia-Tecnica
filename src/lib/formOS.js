@@ -3,7 +3,7 @@
 import { STATUS } from "../constants.js";
 import { uid, maskMoeda, parseMoeda, same } from "./utils.js";
 import { totalProdutos } from "./regras.js";
-import { atalhosVazio } from "./atalhos.js";
+import { atalhosVazio, copiarAtalhos } from "./atalhos.js";
 
 // Equipamento em branco (formato do formulário: valores em texto)
 export const novoEquip = () => ({
@@ -48,7 +48,7 @@ export const paraForm = (e) => ({
   garantiaDias: e.garantiaDias === undefined ? 90 : e.garantiaDias,
   insumos: e.insumos.map((x) => ({ ...x })),
   produtos: (e.produtos || []).map((x) => ({ ...x })),
-  ...(e.atalhos ? { atalhos: { ...e.atalhos, marcados: [...e.atalhos.marcados], modelos: { ...e.atalhos.modelos } } } : {}),
+  ...(e.atalhos ? { atalhos: copiarAtalhos(e.atalhos) } : {}),
 });
 
 // Nome do equipamento que já vem preenchido em cada tipo de OS nova ("geral" não preenche nada)

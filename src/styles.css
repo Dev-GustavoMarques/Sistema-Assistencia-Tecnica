@@ -276,21 +276,90 @@ dialog.at-tipo-dlg { width: min(560px, calc(100vw - 24px)); padding: 18px; }
 .at-tipo { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; padding: 14px; min-height: 80px; }
 .at-tipo b { font-size: 18px; }
 .at-tipo span { font-size: 12px; color: var(--mudo); }
-.at-painel { margin-top: 10px; }
-.at-secao { background: var(--card2); border: 1px solid var(--borda); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
-.at-secao > summary { cursor: pointer; font-weight: 700; }
-.at-grupo { margin-top: 8px; }
-.at-grupo-t { font-size: 12px; color: var(--mudo); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
-.at-colunas { columns: 2; column-gap: 24px; }
-.at-colunas .at-grupo { break-inside: avoid; }
-.at-lista { display: flex; flex-direction: column; gap: 2px; }
-.at-linha { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.at-check { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 15px; color: var(--texto); cursor: pointer; }
-.at-check input { width: auto; min-height: 0; }
-.at-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.at-chip-grupo { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-.at-chip { border-radius: 16px; padding: 4px 12px; min-height: 34px; }
-.at-chip.ativo, .at-modelos button.ativo { background: var(--azul); border-color: var(--azul); color: #fff; font-weight: 700; }
-.at-modelos { display: inline-flex; gap: 4px; }
-.at-modelos button { min-height: 28px; padding: 2px 8px; font-size: 13px; }
-@media (max-width:899px) { .at-colunas { columns: 1; } }
+/* janela da OS mais larga (900 px) para as informações caberem melhor; no celular continua a tela toda */
+dialog.os-dlg { width: min(900px, calc(100vw - 24px)); }
+
+/* painel de atalhos do Controle: defeito -> diagnóstico -> "cliente não quer fazer" */
+.at-painel { position: relative; margin-top: 12px; }
+.at-bloco { margin-bottom: 12px; }
+.at-tit { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--mudo); font-weight: 700; margin: 0 0 8px; }
+.at-dica { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.at-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.at-par { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.at-grupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px 16px; padding-top: 10px; }
+.at-grupo-t { font-size: 11px; color: var(--mudo); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+.at-para { font-size: 12px; color: var(--mudo); margin: 8px 0 6px; }
+.at-para b { color: var(--azul-claro, #8db4ff); font-weight: 600; }
+.at-rodape { margin-top: 10px; }
+/* botão arredondado (defeito em azul, diagnóstico em verde, recusa em vermelho) */
+.at-chip { display: inline-flex; align-items: center; gap: 0; padding: 7px 14px; min-height: 38px; border-radius: 999px; font-size: 14px; background: var(--card); }
+.at-ok { display: inline-block; width: 0; overflow: hidden; opacity: 0; font-weight: 900; }
+.at-chip.ativo { gap: 6px; padding-left: 11px; font-weight: 700; }
+.at-chip.ativo .at-ok { width: 12px; opacity: 1; }
+.at-def .at-chip.ativo { background: var(--azul); border-color: var(--azul); color: #fff; }
+.at-diag .at-chip.ativo { background: var(--verdeescuro); border-color: var(--verde); color: #fff; }
+.at-diag .at-chip:hover { border-color: var(--verde); }
+.at-rec .at-chip:hover { border-color: var(--vermelho); }
+.at-rec .at-chip.ativo { background: var(--vermelho-bg); border-color: var(--vermelho); color: var(--vermelho); }
+/* serviço que o cliente recusou: continua visível, riscado e apagado */
+.at-chip.recusado, .at-opcoes button.recusado { text-decoration: line-through; text-decoration-color: var(--vermelho); text-decoration-thickness: 2px; opacity: .55; }
+.at-diag .at-chip.ativo.recusado, .at-def .at-chip.ativo.recusado { background: transparent; color: var(--texto); border-color: var(--vermelho-borda); }
+/* opções grudadas no botão marcado: Esquerda/Direita, K-Silver/TMR */
+.at-anexo { display: inline-flex; }
+.at-opcoes { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--card); border: 1px solid var(--borda); }
+.at-opcoes button { font-size: 12px; padding: 3px 10px; border-radius: 999px; min-height: 28px; border-color: transparent; background: transparent; }
+.at-def .at-opcoes button.ativo { background: var(--azul); color: #fff; font-weight: 700; }
+.at-diag .at-opcoes button.ativo { background: var(--verde); color: #06210f; font-weight: 700; }
+.at-rec .at-opcoes button.ativo { background: var(--vermelho); color: #2a0a0a; font-weight: 700; }
+.at-opcoes button.recusado { background: transparent !important; color: var(--texto) !important; }
+/* resumo dos botões escolhidos: clicar abre a caixa de novo */
+.at-resumo { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 4px 10px; border-radius: 999px; min-height: 30px; border: 1px dashed var(--azul); color: var(--azul-claro, #8db4ff); background: rgba(79,140,255,.08); }
+.at-resumo:hover { background: rgba(79,140,255,.16); }
+/* "ver todos" discreto */
+.at-todos { background: none; border: 1px dashed var(--borda); color: var(--mudo); font-size: 13px; padding: 6px 12px; border-radius: 999px; min-height: 34px; }
+.at-todos:hover { color: var(--texto); }
+.at-seta { display: inline-block; }
+/* caixas com faixa colorida à esquerda */
+.at-diag { border-left: 3px solid var(--verde); background: linear-gradient(90deg, rgba(62,207,142,.07), transparent 70%); border-radius: 0 10px 10px 0; padding: 10px 12px; }
+.at-rec { border-left: 3px solid var(--vermelho); background: linear-gradient(90deg, rgba(255,107,107,.07), transparent 70%); border-radius: 0 10px 10px 0; padding: 8px 12px 12px; margin: 8px 0 0; }
+.at-rec .at-para b { color: var(--vermelho); }
+.at-recusa { margin-bottom: 4px; }
+.at-recusa-bt { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 6px 12px; border-radius: 999px; min-height: 34px; color: var(--vermelho); border-color: var(--vermelho-borda); background: transparent; }
+.at-recusa-bt:hover, .at-recusa-bt.aberto { background: var(--vermelho-bg); border-color: var(--vermelho-borda); }
+.at-qtd { background: var(--vermelho); color: #2a0a0a; border-radius: 999px; font-size: 11px; font-weight: 800; padding: 0 6px; }
+.at-aviso { margin-top: 8px; }
+
+/* caixa "Quais botões?": flutua sobre a OS, embaixo do botão que a abriu */
+.at-fundo { position: fixed; inset: 0; z-index: 20; background: rgba(8,10,14,.45); }
+.at-caixa { position: absolute; z-index: 21; width: max-content; max-width: 100%; background: var(--card); border: 1px solid var(--borda); border-radius: 14px; padding: 14px 16px 12px; box-shadow: 0 24px 60px rgba(0,0,0,.6); }
+.at-caixa:focus { outline: none; }
+.at-caixa { scroll-margin: 14px; } /* folga ao rolar a janela até a caixa */
+.at-caixa-topo { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 10px; }
+.at-caixa-topo .mudo { font-size: 12px; font-weight: 400; }
+.at-plats { display: grid; grid-auto-flow: column; gap: 18px; }
+.at-plat + .at-plat { border-left: 1px solid var(--borda); padding-left: 18px; }
+.at-plat-t { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--azul-claro, #8db4ff); margin-bottom: 8px; }
+.at-tlinha { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.at-trot { width: 64px; flex: none; font-size: 11px; color: var(--mudo); text-transform: uppercase; letter-spacing: .04em; }
+.at-teclas { display: flex; gap: 8px; flex-wrap: wrap; }
+/* tecla: redonda nos botões de face, retangular nos gatilhos; a cor vem da paleta */
+.at-tecla { --c: var(--azul); width: 46px; height: 46px; padding: 0; border-radius: 50%; display: inline-grid; place-items: center; font-size: 20px; font-weight: 800; background: var(--card2); }
+.at-tecla.retangular { width: auto; min-width: 52px; height: 36px; border-radius: 10px; font-size: 14px; padding: 0 10px; }
+.at-tecla.cor-azul { --c: var(--azul); color: var(--azul); } .at-tecla.cor-vermelho { --c: var(--vermelho); color: var(--vermelho); }
+.at-tecla.cor-roxo { --c: var(--roxo); color: var(--roxo); } .at-tecla.cor-verde { --c: var(--verde); color: var(--verde); }
+.at-tecla.cor-amarelo { --c: var(--amarelo); color: var(--amarelo); }
+.at-tecla:hover { border-color: var(--c); }
+.at-tecla.ativo { background: color-mix(in srgb, var(--c) 22%, var(--card2)); border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent); }
+/* setas em cruz, como o direcional */
+.at-cruz { display: grid; grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 34px); gap: 3px; }
+.at-cruz .at-tecla { width: 40px; height: 34px; border-radius: 8px; font-size: 14px; }
+.at-cima { grid-area: 1 / 2; } .at-esquerda { grid-area: 2 / 1; } .at-direita { grid-area: 2 / 3; } .at-baixo { grid-area: 3 / 2; }
+.at-caixa-pe { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px solid var(--borda); }
+.at-caixa-pe .mudo { font-size: 13px; }
+.at-caixa-acoes { display: inline-flex; gap: 6px; margin-left: auto; }
+/* celular: a caixa vira uma folha que sobe de baixo da tela */
+@media (max-width:600px) {
+  .at-caixa { position: fixed; top: auto !important; left: 0 !important; right: 0; bottom: 0; width: auto; max-height: 85vh; overflow: auto; border-radius: 18px 18px 0 0; }
+  .at-plats { grid-auto-flow: row; }
+  .at-plat + .at-plat { border-left: 0; padding-left: 0; border-top: 1px solid var(--borda); padding-top: 12px; }
+}

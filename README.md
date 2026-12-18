@@ -75,8 +75,23 @@ e guarda tudo no próprio computador de quem usa.
 
 0. Ao clicar em **+ Nova OS**, escolha o tipo: Console, **Controle**, Notebook, Desktop ou **Geral** (a OS completa de sempre).
    No **Controle** há atalhos de **Defeitos** e **Diagnósticos**: cada opção marcada escreve uma frase pronta nos campos
-   "O que o cliente disse" e "Problema constatado" (e desmarcar remove só aquela frase). O analógico magnético pede
-   K-Silver ou TMR. As frases ficam em `src/data/frasesControle.js`, para editar.
+   "O que o cliente disse" e "Problema constatado" (e desmarcar remove só aquela frase). Primeiro aparecem só os
+   **8 defeitos mais comuns** (o resto fica em "ver todos os defeitos"). O **Diagnóstico** fica escondido até marcar um
+   defeito e mostra só o que costuma resolver aquele defeito (o resto fica em "ver todos os diagnósticos");
+   **desmarcar um defeito tira os diagnósticos que ele sugeriu**, menos os que outro defeito marcado também sugere.
+   - **Analógico com defeito**, **Trocar tampas**, **Troca de analógico** e **Analógico magnético** perguntam o lado
+     (**Esquerda**, **Direita** ou os dois), dentro do próprio botão; o magnético também pede K-Silver ou TMR.
+   - **Botão não funciona** (e "Botão apertando sozinho" / "Botão duro") abre uma caixa para escolher os botões: a do
+     PlayStation (X, bola, quadrado, triângulo, L1, L2, R1, R2, PS, setas e touchpad) ou a do Xbox (A, B, X, Y, LB,
+     LT, RB, RT e setas), conforme o campo **Aparelho**. Com o aparelho vazio, a caixa mostra as duas, separadas. Os
+     botões escolhidos sugerem os diagnósticos certos (gatilho → mola e borracha; LB/RB → plástico e peça; setas →
+     borracha do direcional; touchpad → flat).
+   - **Cliente não quer fazer…** registra o que o cliente recusou (analógico, tampa, manta, bateria, conector, carcaça)
+     numa frase só em "O que o cliente disse" ("Cliente não quer trocar a tampa direita e a manta.") e tira do
+     "Problema constatado" os serviços daquela peça.
+   - Se a frase foi editada à mão e não dá para achá-la no texto, o sistema avisa em vez de apagar a coisa errada.
+   - A janela da OS ficou mais larga (até 900 px) para caber os atalhos. As frases ficam em
+     `src/data/frasesControle.js`, para editar. OS antigas continuam abrindo com as opções antigas que estavam marcadas.
 1. Cadastre o cliente (ou escolha um existente) e adicione os equipamentos que ele deixou, com os acessórios.
 2. O equipamento começa **Em análise**. Conforme o serviço anda, o status muda:
    *Aguardando aprovação → Orçamento aprovado → (Aguardando peça) → Pronto para retirada* (ou *Recusado* / *Sem conserto*). Se o aparelho

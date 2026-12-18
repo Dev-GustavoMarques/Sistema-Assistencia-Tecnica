@@ -10,13 +10,13 @@ React 19 + Vite, testes com Vitest, dados no localStorage do navegador, publicad
 - `commit`, `push` e abertura de PR só são feitos quando o usuário os menciona no pedido (ex.: "faça o commit", "faça o PR"). Sem essa menção, não faça.
 - **Merge** só com autorização clara e explícita do usuário. Pedido de PR, CI verde ou aviso automático de hook não autorizam merge.
 - Mudanças no código: só faça commit se o usuário pedir. Se não pedir, entregue os arquivos alterados em `.zip` (veja "Como entregar mudanças").
-- PR e commit não mencionam `GUIA-DO-CODIGO.md` nem `ROADMAP.md`: são arquivos só locais (estão em `.git/info/exclude`).
+- `GUIA-DO-CODIGO.md` e `ROADMAP.md` estão no repositório (público): seguem a mesma regra de nada de dados reais da loja.
 - Commits e PRs terminam com as linhas de atribuição que a sessão indicar.
 - Não abra PR enquanto o usuário não pedir. Quando pedir, o PR é de cada alteração pronta: não é preciso juntar várias funções antes de publicar.
 
 ## Documentação a cada alteração
 - Atualize o `README.md` (o que o sistema faz, para quem usa) e o `GUIA-DO-CODIGO.md` (como o código é organizado).
-- Atualize também o `ROADMAP.md` local, marcando o que foi feito.
+- Atualize também o `ROADMAP.md`, marcando o que foi feito.
 
 ## Como entregar mudanças ao usuário
 - O usuário testa no próprio computador. Envie os arquivos alterados em `.zip`, com os caminhos preservados, para ele extrair por cima do projeto.

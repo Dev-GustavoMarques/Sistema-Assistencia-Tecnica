@@ -96,6 +96,9 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
   );
   // número de série também pisca quando o leitor de controle o preenche
   const piscaSerie = usePiscaAuto(e.serie);
+  // relato e problema piscam quando um atalho acrescenta ou tira uma frase deles
+  const piscaRelato = usePiscaAuto(e.relato);
+  const piscaProblema = usePiscaAuto(e.problema);
   // listas de produtos e insumos: o item adicionado entra deslizando, o removido encolhe
   const listaProd = useComSaida(e.produtos, (x) => x.produtoId);
   const listaIns = useComSaida(e.insumos, (x) => x.insumoId);
@@ -163,9 +166,9 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
             !fin && <button type="button" className="pequeno" style={{ marginTop: 10 }} onClick={() => setEq(i, { atalhos: atalhosVazio() })}>Usar atalhos de Controle</button>
           )}
           <label>O que o cliente disse</label>
-          <textarea value={e.relato} onChange={(ev) => setEq(i, { relato: ev.target.value })} />
+          <textarea ref={piscaRelato.ref} value={e.relato} onChange={(ev) => { piscaRelato.digitou(ev.target.value); setEq(i, { relato: ev.target.value }); }} />
           <label>Problema constatado</label>
-          <textarea value={e.problema} onChange={(ev) => setEq(i, { problema: ev.target.value })} />
+          <textarea ref={piscaProblema.ref} value={e.problema} onChange={(ev) => { piscaProblema.digitou(ev.target.value); setEq(i, { problema: ev.target.value }); }} />
           <label>Serviço realizado</label>
           <textarea value={e.servico} onChange={(ev) => setEq(i, { servico: ev.target.value })} />
           <div className="grid3">

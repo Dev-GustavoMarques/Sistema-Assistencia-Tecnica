@@ -15,7 +15,8 @@ import { dias, digitos, fmtTel, iso, moeda, norm, same, telValido, uid } from ".
 // `k` muda quando a mesma janela precisa recomeçar do zero (ex.: ao reabrir uma OS finalizada).
 export default function OSForm({ aberto, k, osId, idx, tipo, onFechar, onReabrir }) {
   return (
-    <Dialog aberto={aberto} onFechar={onFechar}>
+    // "os-dlg": janela mais larga que as outras (900 px), para as informações da OS caberem melhor
+    <Dialog aberto={aberto} onFechar={onFechar} className="os-dlg">
       <Corpo key={k} osId={osId} idx={idx} tipo={tipo} onFechar={onFechar} onReabrir={onReabrir} />
     </Dialog>
   );

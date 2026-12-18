@@ -50,11 +50,36 @@ details > summary { transition: color .15s; } details > summary:hover { color: v
 .at-tipo:nth-child(2) { animation-delay: .04s; } .at-tipo:nth-child(3) { animation-delay: .08s; }
 .at-tipo:nth-child(4) { animation-delay: .12s; } .at-tipo:nth-child(5) { animation-delay: .16s; }
 .at-tipo:hover { transform: translateY(-3px) scale(1.02); border-color: var(--azul); box-shadow: 0 10px 24px rgba(79, 140, 255, .22); background: #222a36; }
-.at-chip { transition: transform .12s var(--ease), background-color .15s, border-color .15s; }
-.at-chip.ativo { animation: pop .22s var(--ease); }
-.at-check { padding: 2px 6px; margin-left: -6px; border-radius: 6px; transition: background-color .15s; }
-.at-check:hover { background: rgba(79, 140, 255, .12); }
-.at-modelos { animation: aparece .2s var(--ease); }
+/* atalhos do Controle: botões que reagem ao toque, ✓ que cresce, opções que deslizam */
+.at-chip { transition: transform .15s var(--ease), background-color .18s, border-color .18s, color .18s, gap .2s var(--ease), padding .2s var(--ease); }
+.at-chip:hover { transform: translateY(-1px); }
+.at-chip:active { transform: scale(.94); }
+.at-chip.ativo { animation: pop .3s var(--ease); }
+.at-ok { transition: width .2s var(--ease), opacity .2s; }
+.at-opcoes button { transition: background-color .15s, color .15s, transform .12s; }
+.at-opcoes button:hover { background: var(--card2); }
+.at-opcoes button:active { transform: scale(.92); }
+.at-opcoes button.ativo { animation: pop .25s var(--ease); }
+.at-resumo, .at-todos, .at-recusa-bt { transition: background-color .15s, color .15s, border-color .15s; }
+.at-todos .at-seta { transition: transform .2s var(--ease); }
+.at-todos.aberto .at-seta { transform: rotate(180deg); }
+.at-tecla { transition: transform .14s var(--ease), background-color .16s, border-color .16s, box-shadow .16s; }
+.at-tecla:hover { transform: translateY(-1px); }
+.at-tecla:active { transform: scale(.9); }
+.at-tecla.ativo { animation: pop .28s var(--ease); }
+/* caixa de botões: abre crescendo do botão; no celular sobe de baixo; ao fechar, faz o contrário */
+.at-fundo { backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: fundo-entra .2s ease-out; }
+.at-fundo.saindo { animation: at-fundo-sai .16s ease-in forwards; }
+.at-caixa { transform-origin: top left; animation: at-caixa-entra .22s var(--ease); }
+.at-caixa.saindo { animation: at-caixa-sai .16s ease-in forwards; }
+@keyframes at-caixa-entra { from { opacity: 0; transform: translateY(-6px) scale(.96); } }
+@keyframes at-caixa-sai { to { opacity: 0; transform: translateY(-6px) scale(.96); } }
+@keyframes at-fundo-sai { to { opacity: 0; } }
+@media (max-width:600px) {
+  .at-caixa { animation-name: at-sobe; } .at-caixa.saindo { animation-name: at-desce; }
+  @keyframes at-sobe { from { transform: translateY(100%); } }
+  @keyframes at-desce { to { transform: translateY(100%); } }
+}
 @keyframes pop { 0% { transform: scale(.92); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
 
 /* ---------- abas com ícones ---------- */

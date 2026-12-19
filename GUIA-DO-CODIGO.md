@@ -61,6 +61,14 @@ Criado por `vazio()` em `src/lib/model.js`:
 - Nome da loja, CNPJ, logo e condições de serviço ficam só em `config`, no navegador e no backup. **Nunca no código**:
   o repositório é público.
 
+### Status e o switch "Retirado"
+
+O equipamento grava **um** status (`STATUS` em `constants.js`), mas a tela mostra dois controles: a lista com os
+8 status de `STATUS_LISTA` e o switch **Retirado**. `statusBase`, `estaRetirado` e `juntarStatus` (em `lib/regras.js`)
+fazem a conversão: "Consertado" + Retirado ligado = "Consertado e retirado". O switch só liga nos status de
+`PODE_RETIRAR` (Consertado, Recusado, Sem conserto). Gravar o nome completo mantém o histórico legível e deixa as regras
+de saída (`RETIRADOS`), relatório, garantia e finalização como estavam.
+
 ### Dados antigos e importados
 
 Tudo que vem de fora (localStorage, backup, dados de exemplo) passa por `normalizar()` em `lib/model.js`, que parte
@@ -272,7 +280,7 @@ editar à mão. Por isso o sistema não reescreve o texto inteiro. A cada clique
 - **Cores:** variáveis no `:root` de `src/styles.css`. Não troque a paleta sem combinar antes (é uma etapa futura).
 - **Prefixos de classe**, para não colidir: `cp-` (comprovante), `at-` (atalhos), `an-` (animações), `ls-` (Select),
   `cs-` (CampoSugestao), `cl-` (clientes), `cad-` (cadastros), `eq-` (campos do equipamento), `cr-` (cliente
-  repetido). Não reutilize `.os`, `.seg` nem `.chip`.
+  repetido), `tg-` (switch `Interruptor` de `Campos.jsx`), `of-` (janela da OS). Não reutilize `.os`, `.seg` nem `.chip`.
 - **Listas de seleção:** sempre o `Select` de `Campos.jsx` ou o `CampoSugestao`, nunca o `<select>` ou o `<datalist>`
   do navegador (não dá para estilizá-los no tema escuro).
 - **Animações** (`components/animacao.jsx` + classes `an-` em `estilo.css`):
@@ -300,7 +308,7 @@ editar à mão. Por isso o sistema não reescreve o texto inteiro. A cada clique
 
 | Quero… | Onde mexer |
 |---|---|
-| novo status | `STATUS` e `COR_STATUS` em `constants.js`; se o aparelho sai da loja, também `RETIRADOS`; se mudar o nome ou tirar um status, ponha o antigo em `STATUS_ANTIGOS`, senão `migrarOS` joga os equipamentos com ele de volta para "Em análise" ao recarregar. Atenção: `"Consertado e retirado"` está escrito direto em `regras.js`, `OSForm.jsx`, `EquipForm.jsx`, `Relatorios.jsx` e `ImpressaoOS.jsx` (garantia e pagamento pendente); renomeá-lo exige procurar no código |
+| novo status | `STATUS` e `COR_STATUS` em `constants.js` (a lista da tela, `STATUS_LISTA`, sai sozinha de `STATUS` sem os "… e retirado"); se ele aceita o switch "Retirado", ponha em `PODE_RETIRAR` e grave também o "… e retirado" em `STATUS` e `RETIRADOS`; se o aparelho sai da loja, também `RETIRADOS`; se mudar o nome ou tirar um status, ponha o antigo em `STATUS_ANTIGOS`, senão `migrarOS` joga os equipamentos com ele de volta para "Em análise" ao recarregar. Atenção: `"Consertado e retirado"` está escrito direto em `regras.js`, `OSForm.jsx`, `EquipForm.jsx`, `Relatorios.jsx` e `ImpressaoOS.jsx` (garantia e pagamento pendente); renomeá-lo exige procurar no código |
 | nova forma de pagamento | `PAGTO` em `constants.js`. Cuidado ao renomear ou tirar uma: ao recarregar, o pagamento que não está na lista fica vazio nas OS e vira "Dinheiro" (o primeiro da lista) nas vendas. O mesmo vale para `GARANTIA_OPCOES` (prazo fora da lista volta a 90 dias) |
 | novo link nas ferramentas | `LINKS` em `constants.js` |
 | nova chave no banco | `vazio()` e `normalizar()` em `model.js` (sem isso a chave some ao recarregar), `dadosDoBackup` em `backup.js` e um teste em `model.test.js` |

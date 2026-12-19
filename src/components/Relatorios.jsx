@@ -71,7 +71,7 @@ export default function Relatorios() {
           );
         }) : <div className="mudo">Nenhum equipamento saiu neste período.</div>}
         <p className="nota">
-          “Saiu” = equipamento que passou para um status “… e retirado” ou “Descartado” dentro do período. O valor é o do serviço do equipamento, somado na data da retirada. É faturamento bruto: o sistema não
+          “Saiu” = equipamento marcado como “Retirado” ou “Descartado” dentro do período. O valor é o do serviço do equipamento, somado na data da retirada. É faturamento bruto: o sistema não
           guarda o custo dos insumos, então não é lucro.
         </p>
       </div>

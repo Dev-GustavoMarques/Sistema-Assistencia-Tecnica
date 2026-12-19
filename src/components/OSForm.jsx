@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import Dialog from "./Dialog.jsx";
 import EquipForm from "./EquipForm.jsx";
 import { Recolhivel, classeItem, useComSaida } from "./animacao.jsx";
+import { Interruptor } from "./Campos.jsx";
+import { KEY_ZOOM } from "../constants.js";
 import GarantiaPDF from "./GarantiaPDF.jsx";
 import AvisoRepetido from "./AvisoRepetido.jsx";
 import ImpressaoOS from "./impressao/ImpressaoOS.jsx";
@@ -30,6 +32,18 @@ function Corpo({ osId, idx, tipo, onFechar, onReabrir }) {
   const [cliQ, setCliQ] = useState("");
   const [novoCli, setNovoCli] = useState(null); // null = escondido | { nome, tel }
   const [garantiaPdf, setGarantiaPdf] = useState(null); // null | { osId, i, eids } enquanto a janela de garantia está aberta
+  // "Ver OS inteira" (zoom 50%): a escolha fica salva no navegador e vale para as próximas OS.
+  // É preferência de tela, não dado da loja: fica fora do banco e do backup.
+  const [zoom, setZoom] = useState(() => localStorage.getItem(KEY_ZOOM) === "1");
+  function alternarZoom() {
+    const z = !zoom;
+    setZoom(z);
+    try {
+      localStorage.setItem(KEY_ZOOM, z ? "1" : "0");
+    } catch {
+      /* sem espaço no navegador: o zoom só não fica lembrado */
+    }
+  }
   const lista = useRef(null);
 
   const os = form.id ? acharOrdem(db, form.id) : null;
@@ -238,9 +252,16 @@ function Corpo({ osId, idx, tipo, onFechar, onReabrir }) {
   const cliForm = novoCli || ultimoCli.current;
 
   return (
-    <div className="dlg">
+    // "Ver OS inteira" reduz a janela da OS para 50% (CSS zoom), para ver tudo de uma vez sem rolar
+    // (a classe of-zoom50 só tem efeito no computador; ver estilo.css)
+    <div className={`dlg ${zoom ? "of-zoom50" : ""}`}>
       {/* título grande só com o número: na OS nova, é o número que ela vai receber ao salvar */}
-      <h3 className="of-titulo">OS {os ? os.numero : db.config.proximoNumero}</h3>
+      <h3 className="of-titulo">
+        OS {os ? os.numero : db.config.proximoNumero}
+        <button type="button" className={`pequeno of-zoom ${zoom ? "ligado" : ""}`} aria-pressed={zoom} onClick={alternarZoom} title="Mostra a OS inteira em 50% (só no computador)">
+          {zoom ? "⤡ Tamanho normal" : "⤢ Ver OS inteira"}
+        </button>
+      </h3>
       <div className="linha" style={{ marginBottom: 4 }}>
         {os && <span className="mudo" style={{ fontStyle: "italic" }}>{os.finalizada ? `Finalizada · a OS durou ${dias(diasTotais(os))}` : `OS com ${dias(diasTotais(os))}`}</span>}
       </div>
@@ -287,9 +308,11 @@ function Corpo({ osId, idx, tipo, onFechar, onReabrir }) {
             <label htmlFor="fAcess">Acessórios deixados</label>
             <input id="fAcess" placeholder="Ex.: carregador, 1 controle" value={form.acessorios} onChange={(e) => setForm((f) => ({ ...f, acessorios: e.target.value }))} />
           </div>
-          <label className="linha of-pago">
-            <input type="checkbox" checked={form.equips.length > 0 && form.equips.every((x) => x.pago)} onChange={(ev) => setForm((f) => ({ ...f, equips: f.equips.map((x) => ({ ...x, pago: ev.target.checked })) }))} style={{ width: "auto" }} /> Já foi pago
-          </label>
+          <div className="of-pago">
+            <Interruptor checked={form.equips.length > 0 && form.equips.every((x) => x.pago)} onChange={(v) => setForm((f) => ({ ...f, equips: f.equips.map((x) => ({ ...x, pago: v })) }))}>
+              Já foi pago
+            </Interruptor>
+          </div>
         </div>
       </fieldset>
 

@@ -11,8 +11,9 @@ e guarda tudo no próprio computador de quem usa.
 - **Ordens de serviço:** cada OS tem um cliente e um ou mais equipamentos. Cada equipamento tem seu próprio
   status, técnico, valor, desconto, pagamento, garantia, insumos e produtos usados.
   Para ganhar espaço na tela, as seções de **defeitos e diagnósticos** (atalhos de controle e de console) e a de **produto levado e
-  insumos usados** vêm recolhidas. Os acessórios ocupam metade da linha, com o **Já foi pago** ao lado (vale para todos
-  os equipamentos; com mais de um, cada um também tem o seu). Os botões "PDF só deste equipamento" só aparecem quando a
+  insumos usados** vêm recolhidas. Os acessórios ocupam metade da linha, com o switch **Já foi pago** ao lado (vale
+  para todos os equipamentos; com mais de um, cada um também tem o seu). O botão **Ver OS inteira**, no título da OS,
+  mostra a janela em 50% para ver tudo sem rolar (só no computador; a escolha fica lembrada). Os botões "PDF só deste equipamento" só aparecem quando a
   OS tem mais de um equipamento. O endereço Bluetooth não é mais guardado: no DualShock 4, ele já vem no campo Série.
 - **Estoque de insumos:** peças e materiais usados nos consertos, com categoria, subcategoria, quantidade mínima,
   aviso de "abaixo do mínimo", movimentação manual e histórico completo. A lista de insumos da OS mostra só insumos:
@@ -111,17 +112,20 @@ e guarda tudo no próprio computador de quem usa.
      sistema antigo.
 1. Cadastre o cliente (ou escolha um existente) e adicione os equipamentos que ele deixou, com os acessórios.
 2. O equipamento começa **Em análise**. Conforme o serviço anda, o status muda:
-   *Aguardando aprovação → Orçamento aprovado → (Aguardando peça) → Pronto para retirada* (ou *Recusado* / *Sem conserto*). Se o aparelho
-   não for devolvido ao cliente (abandonado ou descartado a pedido dele), use **Descartado**. Os nomes antigos dos status (Na bancada, Consertado, Não autorizado) são convertidos
-   sozinhos nas OS e backups já salvos.
+   *Aguardando aprovação → Orçamento aprovado → (Aguardando peça) → Consertado* (ou *Recusado* / *Sem conserto*). Se o aparelho
+   não for devolvido ao cliente (abandonado ou descartado a pedido dele), use **Descartado**. A lista tem 8 status. Os nomes
+   antigos (Na bancada, Não autorizado, Pronto para retirada, Não autorizado e retirado) são convertidos sozinhos nas OS
+   e backups já salvos.
 3. Os insumos usados e produtos vendidos são adicionados ao equipamento e **saem do estoque ao salvar**.
-4. Quando o cliente busca o aparelho, o status vira um dos três **"… e retirado"**.
+4. Quando o cliente busca o aparelho, ligue o switch **Retirado** ao lado do status. Ele só liga com **Consertado**,
+   **Recusado** ou **Sem conserto**, e o equipamento passa a mostrar "Consertado e retirado" (ou "Recusado e retirado",
+   "Sem conserto e retirado"). Com "Consertado" e Retirado ligado aparece a escolha da garantia.
 5. Com todos os equipamentos retirados ou descartados (e valor e pagamento informados nos consertados), a OS pode ser
    **finalizada**. O equipamento descartado conta como saída nos relatórios e no comprovante de saída.
    Ela vai para "OS finalizadas" e a contagem de dias congela. Uma OS finalizada pode ser **reaberta**.
 
 As cores da lista seguem o status: azul (em análise), amarelo (aguardando aprovação ou peça), verde claro (orçamento
-aprovado), verde escuro (pronto para retirada), vermelho (recusado / sem conserto) e cinza (finalizada). Os retirados e o
+aprovado), verde escuro (consertado), vermelho (recusado / sem conserto) e cinza (finalizada). Os retirados e o
 descartado ficam sem cor.
 
 ## Onde ficam os dados (importante)

@@ -35,6 +35,9 @@ Como o código está organizado: [GUIA-DO-CODIGO.md](GUIA-DO-CODIGO.md).
 - [x] OS Geral sem atalhos (some o botão "Usar atalhos de Controle"); o painel aparece pelo campo Equipamento.
 - [x] Campos por tipo: "Ler controle conectado" só no Controle; "Modelo da placa" trocado pelo Modelo do catálogo;
       Console sem Cor.
+- [x] Status enxutos: 8 na lista ("Pronto para retirada" virou "Consertado") e switch "Retirado" ao lado, que só liga
+      com Consertado, Recusado ou Sem conserto; nomes antigos convertidos sozinhos.
+- [x] "Já foi pago" e "Cliente já pagou" viraram switch; botão "Ver OS inteira" (janela da OS em 50%, só no computador).
 
 ### Estoque, vendas e relatórios
 - [x] Insumos separados dos produtos para revenda; baixa automática ao salvar a OS e estorno ao editar ou excluir.

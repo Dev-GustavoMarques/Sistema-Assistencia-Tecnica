@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Select, CampoMoeda, CampoQtd } from "./Campos.jsx";
-import { COR_STATUS, GARANTIA_OPCOES, PAGTO, STATUS } from "../constants.js";
-import { acharProduto, descEq, diasStatus, ehProdutoNoEstoque, nomeIns, nomeProd } from "../lib/regras.js";
+import { Select, CampoMoeda, CampoQtd, Interruptor } from "./Campos.jsx";
+import { COR_STATUS, GARANTIA_OPCOES, PAGTO, PODE_RETIRAR, STATUS_LISTA } from "../constants.js";
+import { acharProduto, descEq, diasStatus, ehProdutoNoEstoque, estaRetirado, juntarStatus, nomeIns, nomeProd, statusBase } from "../lib/regras.js";
 import { dias, fmtData, lerInteiro, moeda, ptSort, same } from "../lib/utils.js";
 import { lerControleConectado } from "../lib/leitorControle.js";
 import Atalhos from "./Atalhos.jsx";
@@ -25,6 +25,10 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
   const [lendo, setLendo] = useState(false);
 
   const cor = fin ? "cinza" : COR_STATUS[e.status] || "nenhuma";
+  // status dividido em lista + switch "Retirado" (ver juntarStatus em lib/regras.js)
+  const base = statusBase(e.status);
+  const retirado = estaRetirado(e.status);
+  const podeRetirar = PODE_RETIRAR.includes(base);
   const aberto = e.aberto !== false;
   const hist = salvo && salvo.historicoStatus.length ? [...salvo.historicoStatus].reverse() : [];
 
@@ -254,11 +258,11 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
 
           {/* com mais de um equipamento, cada um tem o seu "já pagou" (com um só, ele fica ao lado dos acessórios, no alto da OS) */}
           {total > 1 && (
-            <label className="linha" style={{ gap: 8, marginTop: 8 }}>
-              <input type="checkbox" checked={e.pago} onChange={(ev) => setEq(i, { pago: ev.target.checked })} style={{ width: "auto" }} /> Cliente já pagou
-            </label>
+            <div style={{ marginTop: 10 }}>
+              <Interruptor checked={e.pago} onChange={(v) => setEq(i, { pago: v })}>Cliente já pagou</Interruptor>
+            </div>
           )}
-          {/* garantia só aparece quando o status é "Consertado e retirado": entra e sai expandindo */}
+          {/* garantia só aparece com "Consertado" e o switch "Retirado" ligado ("Consertado e retirado"): entra e sai expandindo */}
           <Recolhivel aberto={e.status === "Consertado e retirado"} desmontar>
             <>
               <label>Garantia</label>
@@ -269,10 +273,17 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
             </>
           </Recolhivel>
 
+          {/* Status: a lista mostra o status base; o switch "Retirado" grava "… e retirado" (lib/regras.js).
+              O switch só liga com Consertado, Recusado ou Sem conserto; trocar entre esses três mantém o switch. */}
           <label>Status</label>
-          <Select value={e.status} onChange={(ev) => setEq(i, { status: ev.target.value })}>
-            {STATUS.map((s) => <option key={s}>{s}</option>)}
-          </Select>
+          <div className="tg-status">
+            <Select value={base} onChange={(ev) => setEq(i, { status: juntarStatus(ev.target.value, retirado) })}>
+              {STATUS_LISTA.map((s) => <option key={s}>{s}</option>)}
+            </Select>
+            <Interruptor checked={retirado} disabled={!podeRetirar} dica={podeRetirar ? "" : "só com Consertado, Recusado ou Sem conserto"} onChange={(v) => setEq(i, { status: juntarStatus(base, v) })}>
+              Retirado
+            </Interruptor>
+          </div>
         </fieldset>
 
         {hist.length > 0 && (

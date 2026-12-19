@@ -212,3 +212,31 @@ details[open] > summary::before { transform: rotate(90deg); color: var(--azul); 
 
 /* sem animação, o fim da transição nunca chega: o bloco aberto já libera as listas suspensas */
 @media (prefers-reduced-motion: reduce) { .an-rec { transition: none; } .an-rec.aberto > .an-rec-dentro { overflow: visible; } }
+
+/* ---------- switch liga/desliga (Interruptor em Campos.jsx) ---------- */
+/* o checkbox de verdade fica invisível por cima do desenho: recebe clique, foco e teclado */
+.tg { position: relative; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; color: var(--texto); }
+.tg input { position: absolute; opacity: 0; width: 42px; height: 24px; margin: 0; cursor: inherit; }
+.tg-trilho { position: relative; flex: none; width: 42px; height: 24px; border-radius: 999px; background: var(--card2); border: 1px solid var(--borda); transition: background .2s, border-color .2s; }
+/* a bolinha desliza com um pequeno "passo" no fim (curva que passa um pouco e volta) */
+.tg-trilho::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--mudo); transition: transform .22s cubic-bezier(.2, .8, .2, 1.2), background .2s; }
+.tg.ligado .tg-trilho { background: rgba(62, 207, 142, .25); border-color: var(--verde); }
+.tg.ligado .tg-trilho::after { transform: translateX(18px); background: var(--verde); }
+.tg input:focus-visible + .tg-trilho { box-shadow: 0 0 0 3px rgba(79, 140, 255, .35); }
+.tg.desativado { opacity: .45; cursor: not-allowed; }
+.tg-texto { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
+.tg-texto small { color: var(--mudo); font-size: 12px; }
+
+/* linha do Status: lista à esquerda, switch "Retirado" à direita (no celular, um embaixo do outro) */
+.tg-status { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; }
+@media (max-width: 720px) { .tg-status { grid-template-columns: 1fr; gap: 10px; } }
+
+/* botão "Ver OS inteira": no título da OS; some no celular (lá 50% fica ilegível) */
+h3.of-titulo { display: flex; align-items: center; gap: 12px; }
+.of-zoom { margin-left: auto; font-size: 13px; font-weight: 500; letter-spacing: 0; }
+.of-zoom.ligado { border-color: var(--azul); color: var(--azul); }
+@media (max-width: 720px) { .of-zoom { display: none; } }
+/* janela da OS em 50% (botão "Ver OS inteira"); só no computador, mesmo que a escolha esteja salva */
+@media (min-width: 721px) { .dlg.of-zoom50 { zoom: .5; } }
+/* em 50% o espaço reservado para o X (que não encolhe) também cai pela metade: dobra a folga do título */
+@media (min-width: 721px) { .dlg.of-zoom50 h3.of-titulo { padding-right: 80px; } }

@@ -1,7 +1,7 @@
 // Regras de negócio do sistema (puras: recebem o "db" e devolvem resultados).
 // Nada aqui mexe na tela; por isso é fácil testar (veja regras.test.js).
 
-import { STATUS, RETIRADOS, COR_STATUS, GARANTIA_OPCOES } from "../constants.js";
+import { STATUS, RETIRADOS, COR_STATUS, GARANTIA_OPCOES, PODE_RETIRAR } from "../constants.js";
 import { uid, iso, norm, same, diasEntre, parseMoeda, ptSort, deInput, dataBR, digitos } from "./utils.js";
 import { ehControle } from "./catalogo.js";
 import { copiarAtalhos } from "./atalhos.js";
@@ -39,6 +39,17 @@ export const diasStatus = (e) => diasEntre(new Date(e.statusAlteradoEm).getTime(
 export const diasTotais = (o) =>
   diasEntre(new Date(o.abertaEm).getTime(), o.finalizada && o.finalizadaEm ? new Date(o.finalizadaEm).getTime() : Date.now());
 export const corDe = (o, e) => (o.finalizada ? "cinza" : COR_STATUS[e.status] || "nenhuma");
+
+// ---- status + switch "Retirado" ----
+// O equipamento grava um status só ("Consertado e retirado"); a tela mostra o status base ("Consertado")
+// no campo Status e o switch "Retirado" ligado.
+const SUFIXO_RETIRADO = " e retirado";
+// status sem o " e retirado" (o que aparece no campo Status)
+export const statusBase = (s) => (s || "").replace(SUFIXO_RETIRADO, "");
+// o switch "Retirado" está ligado?
+export const estaRetirado = (s) => (s || "").endsWith(SUFIXO_RETIRADO);
+// junta o status base com o switch; só Consertado, Recusado e Sem conserto aceitam "retirado"
+export const juntarStatus = (base, retirado) => (retirado && PODE_RETIRAR.includes(base) ? base + SUFIXO_RETIRADO : base);
 
 // ---------- movimentação de estoque ----------
 // Altera a quantidade do item e registra no histórico (muda o objeto recebido)
@@ -181,11 +192,11 @@ export function aplicarSalvarOS(db, form) {
 }
 
 // Confere se a OS pode ser finalizada. Devolve mensagem de erro ou null.
-// Todo equipamento precisa estar encerrado: retirado ("… e retirado") ou "Descartado".
+// Todo equipamento precisa estar encerrado: retirado ("… e retirado", o switch "Retirado" ligado) ou "Descartado".
 export function validarFinalizacao(o) {
   const rot = (i) => (o.equipamentos.length > 1 ? `equipamento ${i + 1}` : "o equipamento");
   const pend = o.equipamentos.map((e, i) => [e, i]).filter(([e]) => !RETIRADOS.includes(e.status));
-  if (pend.length) return `Para finalizar, todos precisam estar retirados (status “… e retirado”) ou descartados. Faltam: ${pend.map(([, i]) => rot(i)).join(", ")}.`;
+  if (pend.length) return `Para finalizar, todos precisam estar retirados (switch “Retirado” ligado) ou descartados. Faltam: ${pend.map(([, i]) => rot(i)).join(", ")}.`;
   const sem = o.equipamentos.map((e, i) => [e, i]).filter(([e]) => e.status === "Consertado e retirado" && (e.valor == null || !e.pagamento));
   if (sem.length) return `Informe valor e método de pagamento: ${sem.map(([, i]) => rot(i)).join(", ")}.`;
   return null;

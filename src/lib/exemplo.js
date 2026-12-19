@@ -102,7 +102,7 @@ export function dadosExemplo() {
     ),
     os(2, 1, 40, [eq(1, 0, "DualSense", "Aguardando aprovação", 38, 40, { relato: "Botão R1 falhando.", valor: 9000 })]),
     os(3, 2, 40, [
-      eq(0, 1, "Xbox Series S", "Pronto para retirada", 31, 40, {
+      eq(0, 1, "Xbox Series S", "Consertado", 31, 40, {
         relato: "Sem imagem.",
         problema: "Porta HDMI danificada.",
         servico: "Troca da porta HDMI.",

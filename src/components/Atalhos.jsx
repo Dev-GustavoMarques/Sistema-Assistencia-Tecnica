@@ -1,18 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { BOTOES_CONTROLE, DEFEITOS_CONTROLE, DIAGNOSTICOS_CONTROLE, LADOS } from "../data/frasesControle.js";
+import { BOTOES_CONTROLE, LADOS } from "../data/frasesControle.js";
+import { NOMES_PLATAFORMA } from "../data/frasesConsole.js";
 import {
-  alternarItem, alternarLado, escolherModelo, alternarBotao, limparBotoes, itemDe, botaoDe, sugestoesDe,
-  plataformasDoAparelho, recusasVisiveis, efeitoRecusa, listaPt,
+  alternarItem, alternarLado, escolherModelo, alternarBotao, limparBotoes, itemDe, botaoDe, sugestoesDe, todosItens,
+  plataformasDoAparelho, plataformaConsole, disponivel, recusasVisiveis, efeitoRecusa, listaPt, atalhosVazio, TIPOS_ATALHOS,
 } from "../lib/atalhos.js";
 import { Recolhivel, useComSaida, classeItem } from "./animacao.jsx";
 
-// Painel de atalhos da OS de Controle. Cada clique já atualiza os campos de texto do equipamento (via setEq).
+// Painel de atalhos de frases da OS de Controle e da OS de Console (o `tipo` diz qual arquivo de frases usar).
+// Cada clique já atualiza os campos de texto do equipamento (via setEq).
 // Ordem na tela, pensada para ocupar pouco espaço:
 //   1. Defeito: os 8 mais comuns + "ver todos".
 //   2. Diagnóstico: escondido até marcar um defeito; mostra só o que aquele defeito sugere (+ "ver todos").
+//      No Console, as sugestões seguem o campo "Aparelho" (PS4, PS5, Xbox...).
 //   3. "Cliente não quer fazer…": fechado; marca as peças que o cliente não quer trocar.
-// Itens com Esquerda/Direita, modelo (K-Silver/TMR) ou botões mostram essas opções grudadas no botão
-// só depois de marcados. A escolha dos botões abre uma caixa por cima da OS.
+// Itens com Esquerda/Direita, opção de escolha única (K-Silver/TMR, 1 TB, Parado...) ou botões mostram essas
+// opções grudadas no botão só depois de marcados. A escolha dos botões (só Controle) abre uma caixa por cima da OS.
 
 // Tempo da animação de fechar a caixa de botões (ms); igual ao "at-caixa-sai" em estilo.css
 const FECHAR_CAIXA = 160;
@@ -23,10 +26,21 @@ function agrupar(itens) {
   itens.forEach((i) => m.set(i.grupo, [...(m.get(i.grupo) || []), i]));
   return [...m];
 }
-const PRINCIPAIS = DEFEITOS_CONTROLE.filter((d) => d.principal);
-const EXTRAS = DEFEITOS_CONTROLE.filter((d) => !d.principal && !d.antigo);
-const GRUPOS_EXTRAS = agrupar(EXTRAS);
-const GRUPOS_DIAG = agrupar(DIAGNOSTICOS_CONTROLE.filter((d) => !d.antigo));
+// o que cada tipo mostra (montado uma vez só): defeitos principais, os de "ver todos" e os diagnósticos
+const VISTAS = Object.fromEntries(
+  TIPOS_ATALHOS.map((tipo) => {
+    const itens = todosItens(tipo);
+    const defeitos = itens.filter((x) => x.lista === "defeito");
+    return [
+      tipo,
+      {
+        principais: defeitos.filter((d) => d.principal),
+        extras: defeitos.filter((d) => !d.principal && !d.antigo),
+        diagnosticos: itens.filter((x) => x.lista === "diagnostico" && !x.antigo),
+      },
+    ];
+  }),
+);
 
 // ---------- peças pequenas (fora do componente, para não serem recriadas a cada clique) ----------
 
@@ -176,15 +190,24 @@ function CaixaBotoes({ item, escolhidos, aparelho, ancora, painel, saindo, onBot
 }
 
 // ---------- painel ----------
-export default function AtalhosControle({ e, i, setEq, travado }) {
-  const at = e.atalhos;
+export default function Atalhos({ e, i, setEq, travado, tipo = "controle" }) {
+  // OS antigas (ou que mudaram de equipamento) podem não ter atalhos deste tipo: começa vazio,
+  // e o primeiro clique grava os atalhos no equipamento
+  const at = e.atalhos?.tipo === tipo ? e.atalhos : atalhosVazio(tipo);
+  const est = { ...e, atalhos: at };
+  const vista = VISTAS[tipo] || VISTAS.controle;
+  const item = (id) => itemDe(id, tipo);
+  // Console: aparelho do campo "Aparelho" (muda as sugestões e esconde itens de outro console)
+  const plat = tipo === "console" ? plataformaConsole(e.aparelho) : "";
   const marcados = at.marcados;
   const ok = (id) => marcados.includes(id);
+  // item aparece se é deste aparelho ou se já está marcado (para poder desmarcar)
+  const visivel = (x) => disponivel(x, plat) || ok(x.id);
   const [aviso, setAviso] = useState("");
   const [todosDef, setTodosDef] = useState(false);
   const [todosDiag, setTodosDiag] = useState(false);
   // "Cliente não quer fazer" já começa aberto se a OS tiver alguma recusa
-  const [recusaAberta, setRecusaAberta] = useState(() => marcados.some((id) => itemDe(id)?.lista === "recusa"));
+  const [recusaAberta, setRecusaAberta] = useState(() => marcados.some((id) => item(id)?.lista === "recusa"));
   const [caixa, setCaixa] = useState(null); // id do defeito com a caixa de botões aberta
   const [caixaSaindo, setCaixaSaindo] = useState(false);
   const painel = useRef(null);
@@ -216,41 +239,41 @@ export default function AtalhosControle({ e, i, setEq, travado }) {
       setCaixaSaindo(false);
     }, FECHAR_CAIXA);
   };
-  const clicarItem = (item) => {
-    const vaiMarcar = !ok(item.id);
-    aplicar(alternarItem(e, item.id));
-    if (item.botoes && vaiMarcar) abrirCaixa(item.id); // "Botão não funciona" já abre a caixa
-    if (!vaiMarcar && caixa === item.id) fecharCaixa();
+  const clicarItem = (x) => {
+    const vaiMarcar = !ok(x.id);
+    aplicar(alternarItem(est, x.id));
+    if (x.botoes && vaiMarcar) abrirCaixa(x.id); // "Botão não funciona" já abre a caixa
+    if (!vaiMarcar && caixa === x.id) fecharCaixa();
   };
 
   // Um item com o que estiver grudado nele (lados, modelo, botões). Chamado como função, não como componente.
-  const itemChip = (item, k, cls = "") => {
-    const on = ok(item.id);
-    const ef = efeitoRecusa(at, item);
-    const recusa = item.lista === "recusa";
-    const botoes = at.botoes?.[item.id] || [];
+  const itemChip = (x, k, cls = "") => {
+    const on = ok(x.id);
+    const ef = efeitoRecusa(at, x);
+    const recusa = x.lista === "recusa";
+    const botoes = at.botoes?.[x.id] || [];
     return (
-      <span key={k ?? item.id} className={`at-par ${cls}`}>
-        <Chip ativo={on} recusado={on && ef.total} simbolo={recusa ? "✕" : "✓"} onClick={() => clicarItem(item)}>
-          {item.rotulo}
+      <span key={k ?? x.id} className={`at-par ${cls}`}>
+        <Chip ativo={on} recusado={on && ef.total} simbolo={recusa ? "✕" : "✓"} onClick={() => clicarItem(x)}>
+          {x.rotulo}
         </Chip>
-        {item.lados && (
+        {x.lados && (
           <Anexo mostrar={on}>
-            <Opcoes rotulo={`Lado de ${item.rotulo}`} opcoes={LADOS} escolhidos={new Set(at.lados?.[item.id] || [])} riscados={on ? ef.lados : null} onClick={(l) => aplicar(alternarLado(e, item.id, l))} />
+            <Opcoes rotulo={`Lado de ${x.rotulo}`} opcoes={LADOS} escolhidos={new Set(at.lados?.[x.id] || [])} riscados={on ? ef.lados : null} onClick={(l) => aplicar(alternarLado(est, x.id, l))} />
           </Anexo>
         )}
-        {item.modelos && (
+        {x.modelos && (
           <Anexo mostrar={on}>
-            <Opcoes rotulo={`Modelo de ${item.rotulo}`} opcoes={item.modelos.map((m) => ({ id: m, rotulo: m }))} escolhidos={new Set([at.modelos?.[item.id]])} onClick={(m) => aplicar(escolherModelo(e, item.id, m))} />
+            <Opcoes rotulo={`Opção de ${x.rotulo}`} opcoes={x.modelos.map((m) => ({ id: m, rotulo: m }))} escolhidos={new Set([at.modelos?.[x.id]])} onClick={(m) => aplicar(escolherModelo(est, x.id, m))} />
           </Anexo>
         )}
-        {item.botoes && (
+        {x.botoes && (
           <Anexo mostrar={on}>
             <button
               type="button"
               className="at-resumo"
-              ref={(el) => el && (ancoras.current[item.id] = el)}
-              onClick={() => abrirCaixa(item.id)}
+              ref={(el) => el && (ancoras.current[x.id] = el)}
+              onClick={() => abrirCaixa(x.id)}
               title="Escolher os botões"
             >
               {botoes.length ? botoes.map((b) => <b key={b}>{botaoDe(b)?.simbolo}</b>) : "escolher botões"}
@@ -263,26 +286,28 @@ export default function AtalhosControle({ e, i, setEq, travado }) {
   };
 
   // ---- defeitos ----
-  const antigosMarcados = (lista) => marcados.map(itemDe).filter((x) => x?.lista === lista && x.antigo);
-  const extrasMarcados = EXTRAS.filter((d) => ok(d.id)).length;
+  const antigosMarcados = (lista) => marcados.map(item).filter((x) => x?.lista === lista && x.antigo);
+  const extrasMarcados = vista.extras.filter((d) => ok(d.id)).length;
+  const gruposExtras = agrupar(vista.extras.filter(visivel));
 
   // ---- diagnósticos: um grupo por defeito marcado, sem repetir sugestão entre grupos ----
-  const defeitosMarcados = marcados.map(itemDe).filter((x) => x?.lista === "defeito");
+  const defeitosMarcados = marcados.map(item).filter((x) => x?.lista === "defeito");
   const mostrados = new Set();
   const gruposDiag = defeitosMarcados
     .map((d) => {
-      const ids = sugestoesDe(at, d.id).filter((g) => !mostrados.has(g));
+      const ids = sugestoesDe(at, d.id, e.aparelho).filter((g) => !mostrados.has(g));
       ids.forEach((g) => mostrados.add(g));
       return { d, ids };
     })
     .filter((g) => g.ids.length);
   // diagnósticos marcados fora das sugestões (pelo "ver todos" ou de OS antigas)
-  const avulsos = marcados.map(itemDe).filter((x) => x?.lista === "diagnostico" && !mostrados.has(x.id));
+  const avulsos = marcados.map(item).filter((x) => x?.lista === "diagnostico" && !mostrados.has(x.id));
   const temDiag = defeitosMarcados.length > 0 || avulsos.length > 0;
+  const gruposDiagTodos = agrupar(vista.diagnosticos.filter(visivel));
 
   // ---- recusas ----
-  const recusas = recusasVisiveis(at);
-  const nRecusas = marcados.filter((id) => itemDe(id)?.lista === "recusa").length;
+  const recusas = recusasVisiveis(at, e.aparelho);
+  const nRecusas = marcados.filter((id) => item(id)?.lista === "recusa").length;
 
   const botaoTodos = (aberto, onClick, texto) => (
     <button type="button" className={`at-todos${aberto ? " aberto" : ""}`} aria-expanded={aberto} onClick={onClick}>
@@ -291,19 +316,19 @@ export default function AtalhosControle({ e, i, setEq, travado }) {
   );
 
   return (
-    // o painel entra deslizando ao clicar em "Usar atalhos de Controle"
+    // o painel entra deslizando quando aparece (ex.: ao escolher Controle ou Console no campo Equipamento)
     <div className="at-painel an-entra" ref={painel}>
       {/* 1. defeito */}
       <section className="at-bloco at-def">
         <div className="at-tit">Defeito <span className="at-dica">o que o cliente disse</span></div>
         <div className="at-chips">
-          {PRINCIPAIS.map((d) => itemChip(d))}
+          {vista.principais.filter(visivel).map((d) => itemChip(d))}
           {antigosMarcados("defeito").map((d) => itemChip(d))}
           {botaoTodos(todosDef, () => setTodosDef((v) => !v), `${todosDef ? "menos" : "ver todos"}${extrasMarcados && !todosDef ? ` · ${extrasMarcados} marcado(s)` : ""}`)}
         </div>
         <Recolhivel aberto={todosDef}>
           <div className="at-grupos">
-            {GRUPOS_EXTRAS.map(([g, itens]) => (
+            {gruposExtras.map(([g, itens]) => (
               <div key={g}>
                 <div className="at-grupo-t">{g}</div>
                 <div className="at-chips">{itens.map((d) => itemChip(d))}</div>
@@ -316,13 +341,20 @@ export default function AtalhosControle({ e, i, setEq, travado }) {
       {/* 2. diagnóstico: aparece depois de marcar um defeito */}
       <Recolhivel aberto={temDiag}>
         <section className="at-bloco at-diag">
-          <div className="at-tit">Diagnóstico <span className="at-dica">problema constatado</span></div>
+          <div className="at-tit">
+            Diagnóstico{" "}
+            <span className="at-dica">
+              problema constatado
+              {/* Console: avisa para qual aparelho as sugestões foram escolhidas */}
+              {NOMES_PLATAFORMA[plat] && <> · sugestões para <b>{NOMES_PLATAFORMA[plat]}</b></>}
+            </span>
+          </div>
           <ListaSaida itens={gruposDiag} chave={(g) => g.d.id}>
             {(g, k, cls) => (
               <div key={k} className={cls}>
                 <div className="at-para">para <b>{g.d.rotulo}</b></div>
                 <ListaSaida className="at-chips" itens={g.ids} chave={(id) => id}>
-                  {(id, k2, cls2) => itemChip(itemDe(id), k2, cls2)}
+                  {(id, k2, cls2) => itemChip(item(id), k2, cls2)}
                 </ListaSaida>
               </div>
             )}
@@ -339,7 +371,7 @@ export default function AtalhosControle({ e, i, setEq, travado }) {
           <div className="at-rodape">{botaoTodos(todosDiag, () => setTodosDiag((v) => !v), todosDiag ? "menos" : "ver todos os diagnósticos")}</div>
           <Recolhivel aberto={todosDiag}>
             <div className="at-grupos">
-              {GRUPOS_DIAG.map(([g, itens]) => (
+              {gruposDiagTodos.map(([g, itens]) => (
                 <div key={g}>
                   <div className="at-grupo-t">{g}</div>
                   <div className="at-chips">{itens.map((d) => itemChip(d, `todos-${d.id}`))}</div>
@@ -362,7 +394,7 @@ export default function AtalhosControle({ e, i, setEq, travado }) {
               Marque o que <b>não</b> deve ser trocado (vai para "O que o cliente disse"):
             </div>
             <ListaSaida className="at-chips" itens={recusas} chave={(r) => r.id}>
-              {(r, k, cls) => itemChip(itemDe(r.id), k, cls)}
+              {(r, k, cls) => itemChip(item(r.id), k, cls)}
             </ListaSaida>
           </section>
         </Recolhivel>
@@ -376,14 +408,14 @@ export default function AtalhosControle({ e, i, setEq, travado }) {
 
       {caixa && (
         <CaixaBotoes
-          item={itemDe(caixa)}
+          item={item(caixa)}
           escolhidos={at.botoes?.[caixa] || []}
           aparelho={e.aparelho || ""}
           ancora={pegarAncora}
           painel={pegarPainel}
           saindo={caixaSaindo}
-          onBotao={(b) => aplicar(alternarBotao(e, caixa, b))}
-          onLimpar={() => aplicar(limparBotoes(e, caixa))}
+          onBotao={(b) => aplicar(alternarBotao(est, caixa, b))}
+          onLimpar={() => aplicar(limparBotoes(est, caixa))}
           onFechar={fecharCaixa}
         />
       )}

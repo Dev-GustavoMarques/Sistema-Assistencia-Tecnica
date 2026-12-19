@@ -30,11 +30,12 @@ export const novoEquip = () => ({
   status: STATUS[0],
 });
 
-// Equipamento em branco já ajustado ao tipo escolhido (Controle também ganha os atalhos)
+// Equipamento em branco já ajustado ao tipo escolhido (Controle e Console também ganham os atalhos;
+// Notebook, Desktop e Geral não têm atalhos)
 export function equipDoTipo(tipo) {
   const e = novoEquip();
   if (NOME_POR_TIPO[tipo]) e.equipamento = NOME_POR_TIPO[tipo];
-  if (tipo === "controle") e.atalhos = atalhosVazio();
+  if (tipo === "controle" || tipo === "console") e.atalhos = atalhosVazio(tipo);
   return e;
 }
 

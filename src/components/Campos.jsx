@@ -162,3 +162,21 @@ export function CampoQtd({ valor, onConfirmar, onErro, style }) {
     />
   );
 }
+
+// Switch liga/desliga (no lugar da caixinha de marcar). Por baixo é um <input type="checkbox" role="switch">,
+// então funciona pelo teclado (Tab + Espaço), trava junto com o <fieldset disabled> e o leitor de tela anuncia
+// "ligado/desligado". A bolinha desliza com animação (classes tg- em estilo.css).
+//  checked/onChange - como no checkbox (onChange recebe true/false)
+//  disabled         - apagado e sem clique; `dica` explica por quê (ex.: "só com Consertado...")
+export function Interruptor({ checked, onChange, disabled, dica, children, className = "" }) {
+  return (
+    <label className={`tg ${checked ? "ligado" : ""} ${disabled ? "desativado" : ""} ${className}`}>
+      <input type="checkbox" role="switch" checked={!!checked} disabled={disabled} onChange={(ev) => onChange(ev.target.checked)} />
+      <span className="tg-trilho" aria-hidden="true" />
+      <span className="tg-texto">
+        {children}
+        {dica && <small>{dica}</small>}
+      </span>
+    </label>
+  );
+}

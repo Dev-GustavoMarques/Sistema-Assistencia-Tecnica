@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Select, CampoMoeda, CampoQtd } from "./Campos.jsx";
-import { COR_STATUS, GARANTIA_OPCOES, PAGTO, STATUS } from "../constants.js";
-import { acharProduto, descEq, diasStatus, ehProdutoNoEstoque, nomeIns, nomeProd } from "../lib/regras.js";
+import { Select, CampoMoeda, CampoQtd, Interruptor } from "./Campos.jsx";
+import { COR_STATUS, GARANTIA_OPCOES, PAGTO, PODE_RETIRAR, STATUS_LISTA } from "../constants.js";
+import { acharProduto, descEq, diasStatus, ehProdutoNoEstoque, estaRetirado, juntarStatus, nomeIns, nomeProd, statusBase } from "../lib/regras.js";
 import { dias, fmtData, lerInteiro, moeda, ptSort, same } from "../lib/utils.js";
 import { lerControleConectado } from "../lib/leitorControle.js";
-import AtalhosControle from "./AtalhosControle.jsx";
-import { atalhosVazio } from "../lib/atalhos.js";
-import { dadosDoAparelho, ehControle, sugestoes } from "../lib/catalogo.js";
+import Atalhos from "./Atalhos.jsx";
+import { tipoDeAtalhos } from "../lib/atalhos.js";
+import { dadosDoAparelho, ehConsole, ehControle, sugestoes } from "../lib/catalogo.js";
 import CampoSugestao from "./CampoSugestao.jsx";
 import { Recolhivel, classeItem, useComSaida, usePiscaAuto } from "./animacao.jsx";
 
@@ -25,12 +25,19 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
   const [lendo, setLendo] = useState(false);
 
   const cor = fin ? "cinza" : COR_STATUS[e.status] || "nenhuma";
+  // status dividido em lista + switch "Retirado" (ver juntarStatus em lib/regras.js)
+  const base = statusBase(e.status);
+  const retirado = estaRetirado(e.status);
+  const podeRetirar = PODE_RETIRAR.includes(base);
   const aberto = e.aberto !== false;
   const hist = salvo && salvo.historicoStatus.length ? [...salvo.historicoStatus].reverse() : [];
 
   // sugestões dos 4 campos do catálogo, filtradas pelo que já foi digitado (ver lib/catalogo.js)
   const sug = sugestoes(cat, e);
   const controle = ehControle(e);
+  const console_ = ehConsole(e); // "console" sozinho é o objeto do navegador
+  // painel de atalhos: "controle", "console" ou null (outros equipamentos não têm atalhos)
+  const tipoAtalhos = tipoDeAtalhos(e);
   // a lista de insumos mostra só insumos: itens da categoria "Produtos" são revenda e ficam de fora
   const escondidos = db.estoque.filter(ehProdutoNoEstoque).length;
   const grupos = new Map();
@@ -96,6 +103,9 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
   );
   // número de série também pisca quando o leitor de controle o preenche
   const piscaSerie = usePiscaAuto(e.serie);
+  const serie = (style) => (
+    <input id={`eq${e.eid}-serie`} ref={piscaSerie.ref} value={e.serie} onChange={(ev) => { piscaSerie.digitou(ev.target.value); setEq(i, { serie: ev.target.value }); }} style={style} />
+  );
   // relato e problema piscam quando um atalho acrescenta ou tira uma frase deles
   const piscaRelato = usePiscaAuto(e.relato);
   const piscaProblema = usePiscaAuto(e.problema);
@@ -139,32 +149,43 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
             <CampoSugestao id={`eq${e.eid}-aparelho`} rotulo="Aparelho" placeholder="PlayStation 5…" value={e.aparelho} opcoes={sug.aparelhos} onChange={mudarAparelho} />
             {!controle && <CampoSugestao id={`eq${e.eid}-modelo`} rotulo="Modelo" value={e.modelo} opcoes={sug.modelos} onChange={(v) => setEq(i, { modelo: v })} />}
           </div>
-          <label>Número de série</label>
-          <div className="linha">
-            <input ref={piscaSerie.ref} value={e.serie} onChange={(ev) => { piscaSerie.digitou(ev.target.value); setEq(i, { serie: ev.target.value }); }} style={{ flex: 1 }} />
-            <button type="button" className="pequeno" disabled={lendo} onClick={lerControle} title="Lê dados de um controle PlayStation conectado por USB (só funciona no computador, Chrome ou Edge)">
-              {lendo ? "Conectando..." : "Ler controle conectado"}
-            </button>
-          </div>
-          <div className="grid2">
-            {campo("Cor", "cor")}
-            {/* controle: o modelo da placa É o modelo (BDM-030...), com as sugestões do catálogo */}
-            {controle ? (
-              <CampoSugestao id={`eq${e.eid}-modeloPlaca`} rotulo="Modelo" placeholder="BDM-030…" value={e.modeloPlaca} opcoes={sug.modelos} onChange={(v) => setEq(i, { modeloPlaca: v })} />
-            ) : (
-              campo("Modelo da placa", "modeloPlaca")
-            )}
-          </div>
+          {/* Série, cor e modelo mudam conforme o tipo de equipamento:
+              - Controle: série + "Ler controle conectado"; embaixo, Cor e Modelo (o da placa: BDM-030...).
+              - Console: só a série (a cor não faz diferença; o modelo é o campo do catálogo, acima).
+              - Outros (notebook, desktop...): série e cor lado a lado; o modelo também é o do catálogo. */}
+          {controle ? (
+            <>
+              <label htmlFor={`eq${e.eid}-serie`}>Número de série</label>
+              <div className="linha">
+                {serie({ flex: 1 })}
+                <button type="button" className="pequeno" disabled={lendo} onClick={lerControle} title="Lê dados de um controle PlayStation conectado por USB (só funciona no computador, Chrome ou Edge)">
+                  {lendo ? "Conectando..." : "Ler controle conectado"}
+                </button>
+              </div>
+              <div className="grid2">
+                {campo("Cor", "cor")}
+                <CampoSugestao id={`eq${e.eid}-modeloPlaca`} rotulo="Modelo" placeholder="BDM-030…" value={e.modeloPlaca} opcoes={sug.modelos} onChange={(v) => setEq(i, { modeloPlaca: v })} />
+              </div>
+            </>
+          ) : (
+            <div className={console_ ? "" : "grid2"}>
+              <div>
+                <label htmlFor={`eq${e.eid}-serie`}>Número de série</label>
+                {serie()}
+              </div>
+              {!console_ && campo("Cor", "cor")}
+            </div>
+          )}
+          {/* OS antigas fora de Controle podem ter "Modelo da placa" preenchido: o campo só aparece nelas,
+              para o valor não ficar escondido (ele também sai na impressão) */}
+          {!controle && e.modeloPlaca && campo("Modelo da placa (campo antigo)", "modeloPlaca")}
           <label>Técnico responsável</label>
           <Select value={e.tecnicoId ?? ""} onChange={(ev) => setEq(i, { tecnicoId: ev.target.value })}>
             <option value="">Sem técnico definido</option>
             {cat.tecnicos.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
           </Select>
-          {e.atalhos ? (
-            <AtalhosControle e={e} i={i} setEq={setEq} travado={fin} />
-          ) : (
-            !fin && <button type="button" className="pequeno" style={{ marginTop: 10 }} onClick={() => setEq(i, { atalhos: atalhosVazio() })}>Usar atalhos de Controle</button>
-          )}
+          {/* atalhos de defeito/diagnóstico só em Controle e Console (a OS Geral não tem) */}
+          {tipoAtalhos && <Atalhos key={tipoAtalhos} e={e} i={i} setEq={setEq} travado={fin} tipo={tipoAtalhos} />}
           <label>O que o cliente disse</label>
           <textarea ref={piscaRelato.ref} value={e.relato} onChange={(ev) => { piscaRelato.digitou(ev.target.value); setEq(i, { relato: ev.target.value }); }} />
           <label>Problema constatado</label>
@@ -237,11 +258,11 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
 
           {/* com mais de um equipamento, cada um tem o seu "já pagou" (com um só, ele fica ao lado dos acessórios, no alto da OS) */}
           {total > 1 && (
-            <label className="linha" style={{ gap: 8, marginTop: 8 }}>
-              <input type="checkbox" checked={e.pago} onChange={(ev) => setEq(i, { pago: ev.target.checked })} style={{ width: "auto" }} /> Cliente já pagou
-            </label>
+            <div style={{ marginTop: 10 }}>
+              <Interruptor checked={e.pago} onChange={(v) => setEq(i, { pago: v })}>Cliente já pagou</Interruptor>
+            </div>
           )}
-          {/* garantia só aparece quando o status é "Consertado e retirado": entra e sai expandindo */}
+          {/* garantia só aparece com "Consertado" e o switch "Retirado" ligado ("Consertado e retirado"): entra e sai expandindo */}
           <Recolhivel aberto={e.status === "Consertado e retirado"} desmontar>
             <>
               <label>Garantia</label>
@@ -252,10 +273,17 @@ export default function EquipForm({ db, e, i, total, fin, salvo, podePDF, setEq,
             </>
           </Recolhivel>
 
+          {/* Status: a lista mostra o status base; o switch "Retirado" grava "… e retirado" (lib/regras.js).
+              O switch só liga com Consertado, Recusado ou Sem conserto; trocar entre esses três mantém o switch. */}
           <label>Status</label>
-          <Select value={e.status} onChange={(ev) => setEq(i, { status: ev.target.value })}>
-            {STATUS.map((s) => <option key={s}>{s}</option>)}
-          </Select>
+          <div className="tg-status">
+            <Select value={base} onChange={(ev) => setEq(i, { status: juntarStatus(ev.target.value, retirado) })}>
+              {STATUS_LISTA.map((s) => <option key={s}>{s}</option>)}
+            </Select>
+            <Interruptor checked={retirado} disabled={!podeRetirar} dica={podeRetirar ? "" : "só com Consertado, Recusado ou Sem conserto"} onChange={(v) => setEq(i, { status: juntarStatus(base, v) })}>
+              Retirado
+            </Interruptor>
+          </div>
         </fieldset>
 
         {hist.length > 0 && (

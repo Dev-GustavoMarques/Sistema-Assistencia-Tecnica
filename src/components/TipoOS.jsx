@@ -1,14 +1,15 @@
 import Dialog from "./Dialog.jsx";
 
 // Primeira tela do "+ Nova OS": o usuário escolhe o tipo de equipamento.
-// "Geral" abre a OS completa, como sempre foi. Os outros tipos já vêm com o nome do equipamento preenchido;
-// por enquanto só o Controle tem atalhos de frases (os demais virão depois).
+// Os tipos já vêm com o nome do equipamento preenchido. Controle e Console têm atalhos de frases;
+// Notebook e Desktop ainda não. "Geral" é para equipamentos raros (fora controle, console e computador),
+// cujos defeitos fogem do comum: por isso não tem atalhos.
 export const TIPOS_OS = [
-  { id: "console", nome: "Console", legenda: "PS5, Xbox, Switch… (em breve: atalhos)" },
+  { id: "console", nome: "Console", legenda: "PS5, Xbox… seletores rápidos" },
   { id: "controle", nome: "Controle", legenda: "seletores rápidos" },
   { id: "notebook", nome: "Notebook", legenda: "em breve: atalhos" },
   { id: "desktop", nome: "Desktop", legenda: "em breve: atalhos" },
-  { id: "geral", nome: "Geral", legenda: "OS completa, como hoje" },
+  { id: "geral", nome: "Geral", legenda: "outros equipamentos, sem atalhos" },
 ];
 
 export default function TipoOS({ aberto, onFechar, onEscolher }) {

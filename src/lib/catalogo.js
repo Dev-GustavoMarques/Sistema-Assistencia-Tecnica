@@ -100,3 +100,6 @@ export function colunasCatalogo(cat, sel = {}, todos = {}) {
 // O equipamento é um controle? Nos controles o modelo é o da placa (BDM-030, JDM-055...),
 // então a OS mostra um campo só ("Modelo", gravado em `modeloPlaca`) em vez de dois.
 export const ehControle = (e) => norm(e.equipamento) === "controle";
+
+// O equipamento é um console? A OS de console não tem o campo Cor e ganha os atalhos de console.
+export const ehConsole = (e) => norm(e.equipamento) === "console";

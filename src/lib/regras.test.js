@@ -65,9 +65,9 @@ describe("salvar OS e estoque", () => {
     const r1 = aplicarSalvarOS(d, formNova([eqForm()]));
     const eid = r1.os.equipamentos[0].eid;
     r1.os.equipamentos[0].statusAlteradoEm = "2020-01-01T00:00:00.000Z";
-    aplicarSalvarOS(d, { id: r1.os.id, clienteId: 1, acessorios: "", equips: [eqForm({ eid, status: "Pronto para retirada" })] });
+    aplicarSalvarOS(d, { id: r1.os.id, clienteId: 1, acessorios: "", equips: [eqForm({ eid, status: "Consertado" })] });
     const e = acharOrdem(d, r1.os.id).equipamentos[0];
-    expect(e.historicoStatus.map((h) => h.status)).toEqual(["Em análise", "Pronto para retirada"]);
+    expect(e.historicoStatus.map((h) => h.status)).toEqual(["Em análise", "Consertado"]);
     expect(e.statusAlteradoEm).not.toBe("2020-01-01T00:00:00.000Z");
   });
 });
@@ -235,13 +235,13 @@ describe("lista de OS", () => {
   it("busca por nome, número e telefone; ordena e filtra", () => {
     const d = base();
     aplicarSalvarOS(d, formNova([eqForm()]));
-    aplicarSalvarOS(d, formNova([eqForm({ equipamento: "Controle", status: "Pronto para retirada" })]));
+    aplicarSalvarOS(d, formNova([eqForm({ equipamento: "Controle", status: "Consertado" })]));
     const f = { finalizadas: false, busca: "", status: "", equip: "", ordem: "numero", dir: "desc" };
     expect(gruposDaLista(d, f).map((g) => g.o.numero)).toEqual([2, 1]);
     expect(gruposDaLista(d, { ...f, busca: "maria" })).toHaveLength(2);
     expect(gruposDaLista(d, { ...f, busca: "2" }).map((g) => g.o.numero)).toEqual([2]);
     expect(gruposDaLista(d, { ...f, busca: "98888" })).toHaveLength(2);
-    expect(gruposDaLista(d, { ...f, status: "Pronto para retirada" })).toHaveLength(1);
+    expect(gruposDaLista(d, { ...f, status: "Consertado" })).toHaveLength(1);
     expect(gruposDaLista(d, { ...f, equip: "t:controle" })).toHaveLength(1);
     expect(gruposDaLista(d, { ...f, finalizadas: true })).toHaveLength(0);
   });
@@ -352,7 +352,7 @@ describe("filtros da aba Avisos", () => {
   const dia = (n) => new Date(Date.now() - n * 864e5).toISOString();
   const os = (numero, aberta, parada, equipamento, aparelho = "") => ({
     id: numero, numero, finalizada: false, abertaEm: dia(aberta),
-    equipamentos: [{ equipamento, aparelho, status: "Pronto para retirada", statusAlteradoEm: dia(parada) }],
+    equipamentos: [{ equipamento, aparelho, status: "Consertado", statusAlteradoEm: dia(parada) }],
   });
   function db() {
     const d = vazio();
@@ -387,5 +387,26 @@ describe("OS de um cliente", () => {
     expect(r.abertas.map((o) => o.numero)).toEqual([4, 3]);
     expect(r.finalizadas.map((o) => o.numero)).toEqual([1]);
     expect(osDoCliente(d, 99)).toEqual({ abertas: [], finalizadas: [] });
+  });
+});
+
+describe("status com switch Retirado", () => {
+  it("separa e junta o status base e o switch", async () => {
+    const { statusBase, estaRetirado, juntarStatus } = await import("./regras.js");
+    expect(statusBase("Consertado e retirado")).toBe("Consertado");
+    expect(estaRetirado("Consertado e retirado")).toBe(true);
+    expect(estaRetirado("Consertado")).toBe(false);
+    expect(juntarStatus("Recusado", true)).toBe("Recusado e retirado");
+    expect(juntarStatus("Sem conserto", false)).toBe("Sem conserto");
+    // status que não aceita "retirado" ignora o switch
+    expect(juntarStatus("Em análise", true)).toBe("Em análise");
+    expect(juntarStatus("Descartado", true)).toBe("Descartado");
+  });
+  it("lista mostra 8 status, e todo status juntado é um status válido", async () => {
+    const { STATUS, STATUS_LISTA, PODE_RETIRAR, RETIRADOS } = await import("../constants.js");
+    const { juntarStatus } = await import("./regras.js");
+    expect(STATUS_LISTA).toHaveLength(8);
+    STATUS_LISTA.forEach((s) => [false, true].forEach((r) => expect(STATUS).toContain(juntarStatus(s, r))));
+    PODE_RETIRAR.forEach((s) => expect(RETIRADOS).toContain(juntarStatus(s, true)));
   });
 });

@@ -29,6 +29,15 @@ Como o código está organizado: [GUIA-DO-CODIGO.md](GUIA-DO-CODIGO.md).
   - caixa de botões de PlayStation e Xbox, escolhida pelo campo Aparelho;
   - "Cliente não quer fazer…" com as recusas numa frase só;
   - janela da OS com até 900 px de largura.
+- [x] **Atalhos do Console:** mesmo painel do Controle, com 8 defeitos na frente, sugestões que mudam conforme o
+      aparelho (PS4, PS5, PS3, Xbox One/Series, Xbox 360), itens de um console só (metal líquido no PS5), opção no
+      botão (cooler parado/barulho, tamanho do HD) e recusas. Lista tirada das OS de console do sistema antigo.
+- [x] OS Geral sem atalhos (some o botão "Usar atalhos de Controle"); o painel aparece pelo campo Equipamento.
+- [x] Campos por tipo: "Ler controle conectado" só no Controle; "Modelo da placa" trocado pelo Modelo do catálogo;
+      Console sem Cor.
+- [x] Status enxutos: 8 na lista ("Pronto para retirada" virou "Consertado") e switch "Retirado" ao lado, que só liga
+      com Consertado, Recusado ou Sem conserto; nomes antigos convertidos sozinhos.
+- [x] "Já foi pago" e "Cliente já pagou" viraram switch; botão "Ver OS inteira" (janela da OS em 50%, só no computador).
 
 ### Estoque, vendas e relatórios
 - [x] Insumos separados dos produtos para revenda; baixa automática ao salvar a OS e estorno ao editar ou excluir.
@@ -52,7 +61,8 @@ Como o código está organizado: [GUIA-DO-CODIGO.md](GUIA-DO-CODIGO.md).
 
 ## Próximos passos
 
-- [ ] Atalhos de frases para Console, Notebook e Desktop (hoje só o Controle tem; ver `TipoOS.jsx`).
+- [ ] Atalhos de frases para Notebook e Desktop (Controle e Console já têm; receita no GUIA, "Como criar atalhos
+      para outro tipo").
 - [ ] Nova paleta de cores (as cores já estão em variáveis no `:root` de `src/styles.css`).
 - [ ] Atalhos do Controle: quando uma recusa é desfeita, a frase do serviço volta para o fim do "Problema constatado"
       em vez do lugar de antes. Decidir se vale guardar a posição.

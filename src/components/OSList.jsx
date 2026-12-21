@@ -1,9 +1,12 @@
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { useApp } from "../AppContext.jsx";
 import { Recolhivel, classeItem, useComSaida } from "./animacao.jsx";
 import { Select } from "./Campos.jsx";
 import FiltroEquip from "./FiltroEquip.jsx";
-import { STATUS } from "../constants.js";
+import ObsOS from "./ObsOS.jsx";
+import ResumoOS from "./ResumoOS.jsx";
+import { KEY_RESUMO, STATUS } from "../constants.js";
+import { notaDaOS } from "../lib/anotacoes.js";
 import { acharCliente, corDe, descEq, diasStatus, diasTotais, equipamentosConhecidos, garantiaInfo, gruposDaLista, valorFinal } from "../lib/regras.js";
 import { dias, moeda } from "../lib/utils.js";
 
@@ -18,6 +21,39 @@ export default function OSList({ finalizadas, filtros, setFiltros, onAbrir }) {
   const grupos = gruposDaLista(db, { finalizadas, busca: filtros.busca, status: filtros.status, equip: equipEf, ordem: filtros.ordem, dir: filtros.dir });
   // cartões com animação: entram deslizando ao aparecer (busca, filtro) e encolhem ao sair
   const lista = useComSaida(grupos, (g) => g.o.id);
+  // "Resumo": mostra aparelho, defeito, diagnóstico, acessórios e entrada em todos os cards.
+  // A escolha fica no navegador (fora do backup), como o zoom da OS.
+  const [resumo, setResumo] = useState(() => localStorage.getItem(KEY_RESUMO) === "1");
+  function alternarResumo() {
+    setResumo((r) => {
+      localStorage.setItem(KEY_RESUMO, r ? "0" : "1");
+      return !r;
+    });
+  }
+  // OS cuja janela de observação está aberta (null = fechada)
+  const [obsDe, setObsDe] = useState(null);
+
+  // Rodapé com a observação: trecho da observação (se houver) e o botão "📝 Observação".
+  // O botão só existe nas OS em aberto. Os eventos não sobem para o card, senão abririam a OS
+  // (ou abririam/fechariam o grupo) junto com a janela de observação.
+  function rodapeObs(o) {
+    const nota = notaDaOS(db, o.id);
+    if (o.finalizada) return null;
+    const parar = (ev) => ev.stopPropagation();
+    return (
+      <div className="na-rodape">
+        {nota && <div className="na-trecho" title={nota.texto}>📝 {nota.texto}</div>}
+        <button
+          type="button"
+          className={`pequeno na-bt ${nota ? "na-tem" : ""}`}
+          onClick={(ev) => { parar(ev); setObsDe(o.id); }}
+          onKeyDown={parar}
+        >
+          📝 {nota ? "Ver observação" : "Observação"}
+        </button>
+      </div>
+    );
+  }
 
   function alternarGrupo(id) {
     setFiltros((f) => {
@@ -30,7 +66,7 @@ export default function OSList({ finalizadas, filtros, setFiltros, onAbrir }) {
   // Cartao e Grupo são chamados como funções (cartao(...)), não como <Componente />: por serem criados
   // dentro de OSList, como componente seriam recriados do zero a cada atualização, o que reiniciaria
   // as animações (o grupo não conseguiria recolher animando) e deixaria a lista mais pesada.
-  function cartao({ o, e, i }) {
+  function cartao({ o, e, i, noGrupo = false }) {
     const c = acharCliente(db, o.clienteId),
       cor = corDe(o, e),
       multi = o.equipamentos.length > 1;
@@ -51,8 +87,16 @@ export default function OSList({ finalizadas, filtros, setFiltros, onAbrir }) {
           <span className="val">{moeda(valorFinal(e))}</span>
         </div>
         <div>{c ? c.nome : "(cliente removido)"} · <span className="mudo">{c ? c.telefone : ""}</span></div>
-        <div className="mudo">{descEq(e)}</div>
+        {/* com o Resumo ligado, o aparelho sai daqui e aparece dentro do resumo (não repete) */}
+        <Recolhivel aberto={!resumo}>
+          <div className="mudo">{descEq(e)}</div>
+        </Recolhivel>
         <div className="dias">{linhaDias}</div>
+        <Recolhivel aberto={resumo} desmontar>
+          <ResumoOS o={o} e={e} />
+        </Recolhivel>
+        {/* dentro de um grupo, a observação fica no cabeçalho do grupo (ela é da OS inteira) */}
+        {!noGrupo && rodapeObs(o)}
       </div>
     );
   }
@@ -89,10 +133,11 @@ export default function OSList({ finalizadas, filtros, setFiltros, onAbrir }) {
           </div>
           <div>{c ? c.nome : "(cliente removido)"} · <span className="mudo">{c ? c.telefone : ""}</span></div>
           <div className="dias">{o.finalizada ? `Finalizada · a OS durou ${dias(diasTotais(o))}` : `OS com ${dias(diasTotais(o))}`}</div>
+          {rodapeObs(o)}
         </div>
         {/* corpo do grupo: expande e recolhe animando; fechado, sai da tela (listas grandes ficam leves) */}
         <Recolhivel aberto={aberto} desmontar>
-          <div className="grupo-corpo">{itens.map((it) => <Fragment key={it.e.eid}>{cartao({ o, e: it.e, i: it.i })}</Fragment>)}</div>
+          <div className="grupo-corpo">{itens.map((it) => <Fragment key={it.e.eid}>{cartao({ o, e: it.e, i: it.i, noGrupo: true })}</Fragment>)}</div>
         </Recolhivel>
       </>
     );
@@ -100,7 +145,7 @@ export default function OSList({ finalizadas, filtros, setFiltros, onAbrir }) {
 
   return (
     <section id="vOS">
-      <div className="card barra">
+      <div className="card barra na-barra">
         <input type="search" placeholder="Buscar por cliente, nº da OS, telefone ou nº de série…" value={filtros.busca} onChange={(e) => set({ busca: e.target.value })} />
         <Select value={filtros.status} onChange={(e) => set({ status: e.target.value })}>
           <option value="">Todos os status</option>
@@ -116,6 +161,9 @@ export default function OSList({ finalizadas, filtros, setFiltros, onAbrir }) {
         <button type="button" title="Alternar crescente/decrescente" onClick={() => set({ dir: filtros.dir === "desc" ? "asc" : "desc" })}>
           {filtros.dir === "desc" ? "↓ Decrescente" : "↑ Crescente"}
         </button>
+        <button type="button" className={`na-modo ${resumo ? "na-on" : ""}`} aria-pressed={resumo} title="Mostra aparelho, defeito, diagnóstico, acessórios e entrada em todos os cards" onClick={alternarResumo}>
+          ▤ {resumo ? "Resumo ligado" : "Resumo"}
+        </button>
       </div>
       <div>
         {lista.length ? (
@@ -128,6 +176,7 @@ export default function OSList({ finalizadas, filtros, setFiltros, onAbrir }) {
           <div className="card mudo an-entra">{db.ordens.length ? "Nenhuma OS corresponde à busca ou aos filtros." : "Nenhuma OS ainda. Use “+ Nova OS”, ou carregue os dados de exemplo na aba Backup."}</div>
         )}
       </div>
+      <ObsOS osId={obsDe} onFechar={() => setObsDe(null)} />
     </section>
   );
 }

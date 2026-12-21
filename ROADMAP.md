@@ -38,6 +38,9 @@ Como o código está organizado: [GUIA-DO-CODIGO.md](GUIA-DO-CODIGO.md).
 - [x] Status enxutos: 8 na lista ("Pronto para retirada" virou "Consertado") e switch "Retirado" ao lado, que só liga
       com Consertado, Recusado ou Sem conserto; nomes antigos convertidos sozinhos.
 - [x] "Já foi pago" e "Cliente já pagou" viraram switch; botão "Ver OS inteira" (janela da OS em 50%, só no computador).
+- [x] Botão "📝 Observação" nas OS em aberto: a observação vai para a aba Anotações (filtros Todas/Das OS/Livres),
+      com o resumo da OS; tocar abre a OS, e dá para editar ou remover só a observação.
+- [x] Botão "Resumo" na lista de OS: aparelho, defeito, diagnóstico, acessórios e entrada em todos os cards.
 
 ### Estoque, vendas e relatórios
 - [x] Insumos separados dos produtos para revenda; baixa automática ao salvar a OS e estorno ao editar ou excluir.
@@ -63,6 +66,8 @@ Como o código está organizado: [GUIA-DO-CODIGO.md](GUIA-DO-CODIGO.md).
 
 - [ ] Atalhos de frases para Notebook e Desktop (Controle e Console já têm; receita no GUIA, "Como criar atalhos
       para outro tipo").
+- [ ] Observações visíveis para outro técnico em outro computador (hoje só no mesmo navegador ou pelo backup;
+      precisa de um servidor).
 - [ ] Nova paleta de cores (as cores já estão em variáveis no `:root` de `src/styles.css`).
 - [ ] Atalhos do Controle: quando uma recusa é desfeita, a frase do serviço volta para o fim do "Problema constatado"
       em vez do lugar de antes. Decidir se vale guardar a posição.

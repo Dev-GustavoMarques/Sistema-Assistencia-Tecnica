@@ -61,6 +61,16 @@ e guarda tudo no próprio computador de quem usa.
   abrir várias de uma vez), mostra quantas faltam e pula quem está sem DDD; não marca nada como avisado. A lista pode ser ordenada (parada há mais tempo, OS mais
   antigas, OS mais novas) e filtrada por tipo de equipamento ou aparelho.
 - **Anotações** livres e **ferramentas** (links úteis, como teste de controle).
+- **Observação da OS:** cada card das OS em aberto tem o botão **📝 Observação**, para lembretes que não vão no papel
+  nem nos campos da OS. A observação vai para a aba **Anotações** e o card mostra um trecho dela, com o botão em
+  amarelo ("Ver observação"). Cada OS tem uma observação só: escrever de novo edita a mesma. Na aba Anotações, os
+  filtros **Todas / Das OS / Livres** separam as observações das anotações livres; o card da observação mostra o
+  resumo da OS, e tocar nele abre a OS para editar. **Editar observação** e **Remover** mexem só na observação (a OS
+  continua). A observação não sai na impressão. Ela fica no navegador e no backup, como o resto: outro técnico só a
+  vê se usar o mesmo navegador ou receber o backup.
+- **Resumo nos cards de OS:** o botão **Resumo**, na barra de filtros da lista de OS, mostra em todos os cards o
+  aparelho, o defeito, o diagnóstico, os acessórios e a data de entrada, sem abrir a OS. Ligado, o aparelho sai da
+  linha do card e aparece só no resumo. A escolha fica salva no navegador.
 - **Leitor de controle PlayStation:** com um DualShock 4 ou DualSense ligado por USB, preenche número de série, cor e
   modelo da placa (o botão fica só na OS de Controle).
 - **Backup:** exporta e importa um arquivo JSON, com lembretes de horário para lembrar de fazer o backup.

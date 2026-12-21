@@ -90,7 +90,7 @@ export default function App() {
       {aba === "estoque" && <Estoque />}
       {aba === "vendas" && <Vendas onNovaVenda={() => setVendaDlg(true)} />}
       {aba === "avisos" && <Avisos />}
-      {aba === "anotacoes" && <Anotacoes />}
+      {aba === "anotacoes" && <Anotacoes onAbrirOS={(id) => abrirOS(id)} />}
       {aba === "relatorios" && <Relatorios />}
       {aba === "backup" && <Backup onTrocarAba={setAba} />}
       {aba === "configuracoes" && <Configuracoes />}

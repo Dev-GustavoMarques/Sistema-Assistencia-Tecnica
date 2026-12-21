@@ -240,3 +240,50 @@ h3.of-titulo { display: flex; align-items: center; gap: 12px; }
 @media (min-width: 721px) { .dlg.of-zoom50 { zoom: .5; } }
 /* em 50% o espaço reservado para o X (que não encolhe) também cai pela metade: dobra a folga do título */
 @media (min-width: 721px) { .dlg.of-zoom50 h3.of-titulo { padding-right: 80px; } }
+
+/* ---------- observação da OS e resumo dos cards (prefixo na-) ---------- */
+/* barra de filtros da lista de OS com o botão "Resumo" a mais no fim */
+.barra.na-barra { grid-template-columns: 2fr 1fr 1fr 1fr auto auto; }
+@media (max-width: 720px) { .barra.na-barra { grid-template-columns: 1fr; } }
+/* botão ligado (Resumo e filtros da aba Anotações): azul, como os outros botões de escolha */
+.na-modo.na-on, .na-filtro button.na-on { border-color: var(--azul); color: var(--azul); background: rgba(79, 140, 255, .10); }
+
+/* rodapé do card: trecho da observação à esquerda, botão à direita (no celular, um embaixo do outro) */
+.na-rodape { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.na-trecho { flex: 1; min-width: 0; font-size: 13px; color: var(--amarelo); border-left: 2px solid var(--amarelo); padding-left: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: an-entra .22s var(--ease) both; }
+.na-bt { margin-left: auto; flex: none; color: var(--mudo); }
+.na-bt:hover { color: var(--texto); }
+/* OS com observação: botão amarelo, para chamar atenção na lista */
+.na-bt.na-tem { border-color: var(--amarelo); color: var(--amarelo); background: rgba(245, 197, 66, .10); }
+@media (max-width: 720px) { .na-rodape { flex-direction: column; align-items: stretch; } .na-trecho { white-space: normal; } .na-bt { margin-left: 0; align-self: flex-start; } }
+
+/* janela da observação */
+dialog.na-dlg { width: min(520px, calc(100vw - 24px)); }
+.na-dlg h3 { margin: 0 0 4px; padding-right: 40px; } /* folga para o X da janela */
+.na-sub { margin-bottom: 10px; }
+.na-dica { font-size: 12.5px; color: var(--mudo); margin-top: 6px; }
+
+/* resumo do equipamento: rótulo | valor em duas colunas; no celular o rótulo fica em cima */
+.na-resumo { margin: 10px 0 4px; padding: 10px 12px; background: var(--card2); border: 1px solid var(--borda); border-radius: 8px; font-size: 14px; display: grid; gap: 6px; }
+.na-linha { display: grid; grid-template-columns: 140px 1fr; gap: 12px; }
+.na-resumo dt { color: var(--mudo); }
+.na-resumo dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.na-resumo dd.na-vazio { color: var(--mudo); }
+@media (max-width: 720px) { .na-linha { grid-template-columns: 1fr; gap: 0; } }
+
+/* aba Anotações: filtros e card de observação de OS (borda amarela; tocar abre a OS) */
+.na-filtro { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
+.na-filtro button { font-size: 13px; padding: 6px 12px; border-radius: 999px; }
+.na-os { border-left: 4px solid var(--amarelo); cursor: pointer; }
+.na-os:hover { border-color: var(--azul); border-left-color: var(--amarelo); }
+.na-os:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+.na-os.na-editando { cursor: default; }
+.na-cab { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+/* selo de status com a cor do status (variável --cor das classes c-*) */
+.na-st { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--cor, var(--borda)); color: var(--cor, var(--mudo)); }
+.na-st.c-nenhuma { color: var(--mudo); }
+.na-quando { font-size: 12.5px; margin-top: 4px; }
+.na-texto { white-space: pre-wrap; }
+.na-acoes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; margin-top: 8px; }
+.na-acoes .na-dica { margin: 0 auto 0 0; }
+@media (max-width: 720px) { .na-acoes .na-dica { width: 100%; } }

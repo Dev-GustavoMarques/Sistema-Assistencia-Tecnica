@@ -47,7 +47,7 @@ Criado por `vazio()` em `src/lib/model.js`:
   catalogo: { equipamentos, marcas, aparelhos, modelos, tecnicos }, // catálogo em 4 níveis
   ordens: [],     // OS; cada uma tem `equipamentos: [...]`
   vendas: [],     // vendas avulsas
-  anotacoes: [],
+  anotacoes: [],   // { id, texto, criadaEm, editadaEm?, osId? }: com osId é a observação de uma OS (ver abaixo)
   config: { proximoNumero, proximoVenda, nomeLoja, cnpj, logo, condicoesEntrada, lembretes, ultimoBackupEm, dispensados, modeloAviso },
 }
 ```
@@ -68,6 +68,19 @@ O equipamento grava **um** status (`STATUS` em `constants.js`), mas a tela mostr
 fazem a conversão: "Consertado" + Retirado ligado = "Consertado e retirado". O switch só liga nos status de
 `PODE_RETIRAR` (Consertado, Recusado, Sem conserto). Gravar o nome completo mantém o histórico legível e deixa as regras
 de saída (`RETIRADOS`), relatório, garantia e finalização como estavam.
+
+### Observação da OS e Resumo
+
+- A **observação** de uma OS é uma anotação com `osId`, guardada em `anotacoes` (e não dentro da OS), para aparecer na
+  aba Anotações junto das livres. Há no máximo uma por OS: `salvarObsOS` (em `lib/anotacoes.js`) cria ou edita, e
+  texto vazio apaga. `listaAnotacoes` ordena pela última edição e filtra (todas, das OS, livres); observação de uma OS
+  que foi excluída conta como livre. `normalizar` guarda `osId` e `editadaEm` (sem isso somem ao recarregar).
+- O botão **📝 Observação** (`OSList.jsx`) só existe nas OS em aberto. Na OS com vários equipamentos ele fica no
+  cabeçalho do grupo, porque a observação é da OS inteira. Os cliques nele não sobem para o card, senão abririam a OS.
+  A janela é `ObsOS.jsx`.
+- **Resumo:** `resumoEquip` monta aparelho, defeito (`relato`), diagnóstico (`problema`), acessórios e entrada;
+  `ResumoOS.jsx` desenha. O botão "Resumo" da lista de OS guarda a escolha em `KEY_RESUMO`, fora do banco e do backup
+  (como o zoom da OS).
 
 ### Dados antigos e importados
 
@@ -103,6 +116,7 @@ src/
     regras.js             OS (salvar, finalizar, reabrir, excluir), estoque, vendas, relatórios, avisos, buscas
     formOS.js             equipamento em branco, banco → formulário (paraForm), estado inicial e total do formulário
     atalhos.js            atalhos das OS de Controle e de Console: marcar/desmarcar e manter os textos em dia
+    anotacoes.js          observação da OS (uma por OS), lista e filtros da aba Anotações, resumo do equipamento
     catalogo.js           catálogo em 4 níveis: sugestões, colunas da aba Cadastros, validações
     backup.js             montar, baixar e ler o arquivo de backup
     logo.js               validação da logo (tipo e tamanho da imagem)
@@ -113,7 +127,9 @@ src/
     exemplo.js            dados fictícios (Backup › Dados de exemplo)
 
   components/
-    OSList.jsx            lista de OS (em aberto e finalizadas), busca e filtros
+    OSList.jsx            lista de OS (em aberto e finalizadas), busca, filtros, botão Resumo e botão de observação
+    ObsOS.jsx             janela do botão "📝 Observação" (escreve ou edita a observação da OS)
+    ResumoOS.jsx          bloco de resumo de um equipamento (lista de OS com Resumo ligado e aba Anotações)
     TipoOS.jsx            primeira tela do "+ Nova OS": escolha do tipo
     OSForm.jsx            janela da OS: cliente, equipamentos, salvar, finalizar, reabrir, excluir, PDFs
     EquipForm.jsx         um equipamento dentro da OS (catálogo, série/cor/modelo conforme o tipo, status, textos,
@@ -130,7 +146,8 @@ src/
     Avisos.jsx            OS paradas, mensagem e link do WhatsApp
     Relatorios.jsx        relatório de OS por período
     SeletorPeriodo.jsx    Dia / Semana / Mês / Personalizado
-    Anotacoes.jsx, Backup.jsx, Configuracoes.jsx, Ferramentas.jsx, LembreteBackup.jsx
+    Anotacoes.jsx         anotações livres e observações das OS (filtros; tocar na observação abre a OS)
+    Backup.jsx, Configuracoes.jsx, Ferramentas.jsx, LembreteBackup.jsx
     Dialog.jsx            janela modal (<dialog> nativo); só fecha pelo X ou pelos botões
     Campos.jsx            Select próprio (no lugar do <select>), campo de dinheiro e de quantidade
     CampoSugestao.jsx     campo com lista de sugestões própria (no lugar do <datalist>)
@@ -280,7 +297,7 @@ editar à mão. Por isso o sistema não reescreve o texto inteiro. A cada clique
 - **Cores:** variáveis no `:root` de `src/styles.css`. Não troque a paleta sem combinar antes (é uma etapa futura).
 - **Prefixos de classe**, para não colidir: `cp-` (comprovante), `at-` (atalhos), `an-` (animações), `ls-` (Select),
   `cs-` (CampoSugestao), `cl-` (clientes), `cad-` (cadastros), `eq-` (campos do equipamento), `cr-` (cliente
-  repetido), `tg-` (switch `Interruptor` de `Campos.jsx`), `of-` (janela da OS). Não reutilize `.os`, `.seg` nem `.chip`.
+  repetido), `tg-` (switch `Interruptor` de `Campos.jsx`), `of-` (janela da OS), `na-` (observação da OS, aba Anotações e Resumo). Não reutilize `.os`, `.seg` nem `.chip`.
 - **Listas de seleção:** sempre o `Select` de `Campos.jsx` ou o `CampoSugestao`, nunca o `<select>` ou o `<datalist>`
   do navegador (não dá para estilizá-los no tema escuro).
 - **Animações** (`components/animacao.jsx` + classes `an-` em `estilo.css`):
@@ -300,7 +317,7 @@ editar à mão. Por isso o sistema não reescreve o texto inteiro. A cada clique
 ## Testes e CI
 
 - `npm test` roda o Vitest nos arquivos `src/lib/*.test.js`: regras de OS, estoque, relatórios, catálogo, modelo de
-  dados, atalhos (controle e console), logo, utilitários e animações de lista. As telas não têm testes automáticos; são conferidas no
+  dados, atalhos (controle e console), anotações e observações das OS, logo, utilitários e animações de lista. As telas não têm testes automáticos; são conferidas no
   navegador (computador e celular).
 - Todo Pull Request roda `.github/workflows/ci.yml`: `npm ci`, `npm test` e `npm run build`.
 

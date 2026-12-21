@@ -245,7 +245,14 @@ export function normalizar(d) {
   v.vendas = sanitizarVendas(d.vendas, new Set(v.clientes.map((c) => c.id)));
   v.anotacoes = arr(d.anotacoes)
     .filter((a) => a && typeof a.texto === "string")
-    .map((a) => ({ id: Number.isFinite(+a.id) ? +a.id : uid(), texto: a.texto, criadaEm: String(a.criadaEm || iso()) }));
+    .map((a) => ({
+      id: Number.isFinite(+a.id) ? +a.id : uid(),
+      texto: a.texto,
+      criadaEm: String(a.criadaEm || iso()),
+      // hora da última edição e a OS da observação (botão "📝 Observação"); ausentes nas anotações livres
+      ...(a.editadaEm ? { editadaEm: String(a.editadaEm) } : {}),
+      ...(a.osId != null ? { osId: a.osId } : {}),
+    }));
   const c = d.config || {};
   let l = arr(c.lembretes).filter((h) => /^\d{2}:\d{2}$/.test(h)).slice(0, 2);
   if (!l.length) l = ["12:00"];

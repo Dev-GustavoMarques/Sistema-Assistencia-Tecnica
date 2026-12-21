@@ -3,6 +3,7 @@
 export const KEY = "estoque_os_v1"; // chave do localStorage onde ficam todos os dados
 export const KEY_ANTIGA = "estoque_v1"; // sistema de estoque antigo (só leitura, para migrar)
 export const KEY_ZOOM = "estoque_os_zoom"; // "1" = janela da OS em 50% ("Ver OS inteira"); preferência de tela, fora do backup
+export const KEY_RESUMO = "estoque_os_resumo"; // "1" = cards da lista de OS com o resumo (aparelho, defeito...); preferência de tela, fora do backup
 
 // Todos os status que podem ficar gravados no equipamento.
 // Na tela, o campo Status mostra só os de STATUS_LISTA; os "… e retirado" são o status base com o switch
